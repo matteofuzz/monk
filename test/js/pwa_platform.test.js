@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { platform, inApp, showInstall, androidInstaller, elsewhere, openUrl, iosBrowser } from "../../lib/monk/pwa/client/platform.js";
+import { platform, inApp, showInstall, androidInstaller, elsewhere, openUrl, iosBrowser, shareStep } from "../../lib/monk/pwa/client/platform.js";
 
 const UA = {
   iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1",
@@ -148,4 +148,10 @@ test("showInstall: never where the page offers another browser", () => {
   assert.equal(showInstall({ platform: "ios", standalone: false, installable: false, elsewhere: "in-app" }), false);
   assert.equal(showInstall({ platform: "android", standalone: false, installable: true, elsewhere: "browser" }), false);
   assert.equal(showInstall({ platform: "ios", standalone: false, installable: false, elsewhere: null }), true);
+});
+
+test("shareStep: Safari's bar, Chrome's address bar, or the menu", () => {
+  assert.equal(shareStep("safari"), "safari");
+  assert.equal(shareStep("chrome"), "chrome");
+  for (const browser of ["firefox", "edge", "duckduckgo", "other"]) assert.equal(shareStep(browser), "menu", browser);
 });

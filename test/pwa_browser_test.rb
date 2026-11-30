@@ -14,6 +14,7 @@ class PwaBrowserTest < Minitest::Test
            "Version/26.6 Mobile/15E148 Safari/604.1".freeze
   ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 " \
             "Mobile Safari/537.36".freeze
+  CHROME_BRANDS = ["Chromium", "Google Chrome", "Not_A Brand"].freeze
 
   # Its own Chrome, not the Live tests' one: Ferrum opens every page in a
   # new browser context, which Chrome treats as incognito, and in incognito
@@ -219,7 +220,7 @@ class PwaBrowserTest < Minitest::Test
   # script run before the page's own gives it a stand-in prompt().
   def test_on_android_the_browsers_prompt_shows_the_banner_and_its_button_opens_it
     with_install_probe do |origin|
-      user_agent(ANDROID)
+      user_agent(ANDROID, brands: CHROME_BRANDS)
       @page.command("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
         addEventListener("beforeinstallprompt", (event) => {
           event.prompt = () => { window.prompted = true; };
@@ -457,7 +458,17 @@ class PwaBrowserTest < Minitest::Test
     @page.evaluate("[...document.querySelectorAll('[data-monk-offline-reason]')].map((p) => p.hidden)")
   end
 
-  def user_agent(value) = @page.command("Emulation.setUserAgentOverride", userAgent: value)
+  # brands: navigator.userAgentData's, which tell Chrome from a look-alike
+  # sending its user agent (Brave's are ["Brave", "Chromium"]). Without
+  # them headless Chrome reports its own ("HeadlessChrome"), not Chrome.
+  def user_agent(value, brands: nil)
+    metadata = brands && {
+      brands: brands.map { |brand| { brand: brand, version: "157" } },
+      platform: value.include?("Android") ? "Android" : "", platformVersion: "", architecture: "", model: "",
+      mobile: value.include?("Mobile"),
+    }
+    @page.command("Emulation.setUserAgentOverride", userAgent: value, **(metadata ? { userAgentMetadata: metadata } : {}))
+  end
 
   def root_data(name) = @page.evaluate("document.documentElement.dataset.#{name} ?? null")
 
