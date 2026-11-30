@@ -17,6 +17,17 @@ and reports `monk-pwa:registered`, `monk-pwa:unsupported`,
 on `<html>`, for CSS. `<%= monk_install %>` renders an install banner
 (hidden until it applies; BEM classes, no styles).
 
+**Another browser:** on Android only Chrome and Samsung Internet install
+for real. Elsewhere `register.js` sets `data-pwa-elsewhere` on `<html>`
+(`in-app`, `no-push`, `browser`; on iOS: a chat app's built-in browser,
+or Brave),
+hides `monk_install`, and shows `<%= monk_open_in_browser %>`: a link to
+the same page in Chrome (an `intent://` naming it) or Safari, Copy link,
+Not now (7 days). Put it on the sign-in form and invitation pages, before
+sign-in: Android's installed app shares Chrome's cookies, so a session
+started in Brave doesn't carry over. Events `monk-pwa:elsewhere`,
+`monk-pwa:open-browser`.
+
 **Offline:** `/_monk/pwa/offline.js` (also loaded by `monk_head`) sets
 `<html data-monk-offline="network|server|unreachable">` after 2 s without
 a connection, shows `<%= monk_offline %>`'s banner (put it in the layout)
@@ -39,3 +50,6 @@ and `offline.html`, and checks a page links them.
 - Link the manifest and `sw.js` by their plain paths, never with
   `asset_path`: a service worker's URL is its identity.
 - Service workers need https or localhost.
+- Never put `monk_open_in_browser` on a page whose URL works once (a
+  login link's callback, a token used on GET): reopened in Chrome, it
+  fails.
