@@ -1,6 +1,7 @@
 require_relative "test_helper"
 require "json"
 require "monk/pwa"
+require "monk/push"
 
 # Monk::Pwa (docs/history/plan-pwa-push.md, part A): configure checks the app's
 # manifest and the files it names at boot, <%= monk_head %> links them, and
@@ -17,6 +18,7 @@ class PwaTest < Minitest::Test
 
   def teardown
     Monk::Pwa.reset!
+    Monk::Push.reset!
   end
 
   # --- the boot-time check ---
@@ -125,7 +127,7 @@ class PwaTest < Minitest::Test
       assert_includes html, %(<button type="button" class="monk-install__button" data-monk-install>Install</button>)
       assert_includes html, %(<dialog class="monk-install__sheet" data-monk-install-sheet>)
       assert_includes html, "Add to Home Screen"
-      assert_equal 2, html.scan("<svg").size, "the Share and Add to Home Screen icons"
+      assert_equal 4, html.scan("<svg").size, "the Share icon in each of its three steps, Add to Home Screen's"
       assert_includes html, %(<form method="dialog"><button class="monk-install__close">OK</button></form>)
       refute_includes html, "style="
     end
@@ -147,6 +149,27 @@ class PwaTest < Minitest::Test
     end
   end
 
+  # register.js shows the step for this iOS browser, Safari's until then,
+  # and the sign-in line outside Safari.
+  def test_monk_install_has_a_share_step_per_browser_and_the_sign_in_line
+    with_public do |root|
+      Monk::Pwa.configure(root: root)
+      html = Monk::Context.new({}).monk_install.to_s
+
+      assert_match(/<li class="monk-install__step" data-monk-install-share="safari">Tap Share </, html)
+      assert_match(/data-monk-install-share="chrome" hidden>Tap Share in the address bar </, html)
+      assert_match(/data-monk-install-share="menu" hidden>Open the menu, then Share </, html)
+      assert_includes html,
+        %(<li class="monk-install__step" data-monk-install-signin hidden>Then open it from your Home)
+
+      html = Monk::Context.new({}).monk_install(share_chrome: "Tocca <Condividi>", share_menu: "Apri il menu",
+        signin_elsewhere: nil,).to_s
+      assert_includes html, "Tocca &lt;Condividi&gt;"
+      assert_includes html, "Apri il menu"
+      refute_includes html, "data-monk-install-signin"
+    end
+  end
+
   # Rendered in the server's worker Ractors.
   def test_monk_install_icons_are_shareable
     assert Ractor.shareable?(Monk::Pwa::Helpers::SHARE_ICON)
@@ -155,6 +178,74 @@ class PwaTest < Minitest::Test
 
   def test_monk_install_is_empty_until_configured
     assert_equal "", Monk::Context.new({}).monk_install.to_s
+  end
+
+  # --- monk_open_in_browser ---
+
+  # Hidden until register.js shows it, with a text per platform and
+  # reason, a link per platform (its href set by register.js), Copy link,
+  # the iOS line and Not now.
+  def test_monk_open_in_browser_renders_a_hidden_banner_with_a_text_per_reason
+    with_public do |root|
+      Monk::Pwa.configure(root: root)
+      html = Monk::Context.new({}).monk_open_in_browser.to_s
+
+      assert_match(/\A<div class="monk-open-browser" data-monk-open-browser-banner hidden>/, html)
+      assert_includes html, %(<p class="monk-open-browser__text" data-monk-open-browser-text="android-in-app" hidden>) +
+                            "To install Shop, open it in Chrome.</p>"
+      %w[android-no-push android-browser ios-in-app ios-browser].each do |key|
+        assert_includes html, %(data-monk-open-browser-text="#{key}" hidden>)
+      end
+      assert_includes html,
+        %(<a class="monk-open-browser__button" data-monk-open-browser="android" hidden>Open in Chrome</a>)
+      assert_includes html,
+        %(<a class="monk-open-browser__button" data-monk-open-browser="ios" hidden>Open in Safari</a>)
+      assert_includes html, %(<button type="button" class="monk-open-browser__copy" data-monk-copy-link ) +
+                            %(data-monk-copied="Copied" hidden>Copy link</button>)
+      assert_includes html, %(<p class="monk-open-browser__ios" data-monk-open-browser-ios hidden>Or tap •••)
+      assert_includes html, %(<button type="button" class="monk-open-browser__dismiss" ) +
+                            %(data-monk-open-browser-dismiss>Not now</button>)
+      refute_includes html, "notifications", "no Push, nothing to promise"
+      refute_includes html, "href=", "register.js sets it"
+      refute_includes html, "style="
+    end
+  end
+
+  def test_monk_open_in_browser_mentions_notifications_with_push
+    with_public do |root|
+      Monk::Pwa.configure(root: root)
+      Monk::Push.configure(db_name: :primary, contact: "mailto:ops@shop.com", **Monk::Push::Keys.generate)
+      html = Monk::Context.new({}).monk_open_in_browser.to_s
+
+      assert_includes html, "To install Shop and get notifications, open it in Chrome."
+      assert_includes html, "This browser can’t show Shop’s notifications. Open it in Chrome to install it."
+      assert_includes html, "To install Shop as an app with notifications, open it in Chrome."
+      assert_includes html, "To install Shop and get notifications, open it in Safari."
+    end
+  end
+
+  def test_monk_open_in_browser_texts_are_overridable_and_escaped
+    with_public do |root|
+      Monk::Pwa.configure(root: root)
+      html = Monk::Context.new({}).monk_open_in_browser(
+        in_app: "Apri <Chrome>", no_push: "Niente notifiche", browser: "Usa Chrome", ios_in_app: "Apri Safari",
+        ios_browser: "Brave no", button: "Apri in Chrome", ios_button: "Apri in Safari", copy: "Copia",
+        copied: "Copiato \"ok\"", ios_hint: "Oppure •••", dismiss: "Non ora",
+      ).to_s
+
+      assert_includes html, ">Apri &lt;Chrome&gt;</p>"
+      ["Niente notifiche", "Usa Chrome", "Apri Safari", "Brave no", "Oppure •••"].each do |text|
+        assert_includes html, ">#{text}</p>"
+      end
+      assert_includes html, ">Apri in Chrome</a>"
+      assert_includes html, ">Apri in Safari</a>"
+      assert_includes html, %(data-monk-copied="Copiato &quot;ok&quot;" hidden>Copia</button>)
+      assert_includes html, ">Non ora</button>"
+    end
+  end
+
+  def test_monk_open_in_browser_is_empty_until_configured
+    assert_equal "", Monk::Context.new({}).monk_open_in_browser.to_s
   end
 
   # --- monk_offline ---

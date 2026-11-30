@@ -467,7 +467,9 @@ class PwaBrowserTest < Minitest::Test
       platform: value.include?("Android") ? "Android" : "", platformVersion: "", architecture: "", model: "",
       mobile: value.include?("Mobile"),
     }
-    @page.command("Emulation.setUserAgentOverride", userAgent: value, **(metadata ? { userAgentMetadata: metadata } : {}))
+    override = { userAgent: value }
+    override[:userAgentMetadata] = metadata if metadata
+    @page.command("Emulation.setUserAgentOverride", **override)
   end
 
   def root_data(name) = @page.evaluate("document.documentElement.dataset.#{name} ?? null")
