@@ -14,6 +14,13 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.32
+
+In the `Gemfile`, `gem "monkrb", "~> 0.32", require: "monk"`, then
+`bundle update monkrb`. Nothing else: the Live client is served from the
+gem. An app that does its own fetch and swap for a search or a filter can
+use `monk-live:refetch` instead ([`live.md`](live.md#search-as-you-type)).
+
 ## 0.31
 
 In the `Gemfile`, `gem "monkrb", "~> 0.31", require: "monk"` (what a new

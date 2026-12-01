@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-gem "monkrb", "~> 0.31", require: "monk"
+gem "monkrb", "~> 0.32", require: "monk"
 gem "rackup"
 gem "webrick"
 gem "kino"

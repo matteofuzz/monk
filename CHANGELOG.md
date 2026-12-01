@@ -4,6 +4,33 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
+## 0.32.0 - unreleased
+
+An app can ask Live to refetch its page: search as you type. Existing
+apps: nothing to change ([`upgrading.md`](docs/guides/upgrading.md#032)).
+
+### Added
+
+- **`monk-live:refetch`**, an event the app dispatches on `document` after
+  changing the URL (`history.replaceState`): the Live client refetches
+  the page the URL names and morphs it in, as a resync, keeping the
+  focused field's value. Refetches asked during a fetch become one more
+  fetch, of the latest URL. On any page that loads the client, with live
+  topics or without. `resynced` reports it with `{ reason: "app" }`.
+  The Live guide has a "Search as you type" recipe over a plain GET form.
+
+### Fixed
+
+- **A patch could be lost around a resync that ran before the server
+  acknowledged a subscribe.** A resync that finished before the first
+  acknowledgement (one asked when the page came back, or a refetch)
+  cancelled the resync that follows it, so a change published before the
+  subscribe stayed out of the page. Such a resync no longer counts as
+  catching up (ADR 0021, amended).
+- **A patch to a topic a resync brought could be lost.** A resync that
+  subscribes to topics its new page shows now resyncs once more after
+  they're acknowledged, as on the first connect.
+
 ## 0.31.0 - 2026-11-30
 
 Installing from any browser. Existing apps with pwa: add one helper, and

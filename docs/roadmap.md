@@ -202,7 +202,15 @@ gets its own design doc and plan when work on it starts.
    (`data-pwa-browser`). Replaces the guide's "Open in browser" recipe.
    Left: the checks on real phones, the plan's step 7.
 
-11. **Ruby 4.1 support, after its release** (expected 2026-12-25). The
+11. **0.32: An app can ask Live to refetch its page.** Built (2026-12-01,
+   `docs/plan-live-refetch.md`). A list with a search or a filter
+   updates as the person types: the app changes the URL and dispatches
+   `monk-live:refetch`, and Live refetches and morphs the page, keeping
+   the field being typed in. With two fixes found on the way: a patch
+   could be lost around a resync that ran before a subscribe was
+   acknowledged, or to a topic a resync brought.
+
+12. **Ruby 4.1 support, after its release** (expected 2026-12-25). The
    recheck in `docs/plan-ruby-4-1.md` §7: final NEWS, the suite on 4.0 and
    4.1, Linux/Docker, a load test for per-Ractor GC, then the templates
    and the upgrade guide.

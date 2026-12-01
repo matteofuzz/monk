@@ -107,7 +107,8 @@ The runtime lives in the gem (`Monk::Live.client_dir`), and Monk serves it at
 `/_monk/live/` like any other static file, stamped and cached the same way,
 so an app never copies it and never serves an older copy than its gem. An app with `assets false` serves no static files
 at all, this client included: serve `Monk::Live.client_dir` at `/_monk/live/`
-yourself. A page with no `data-live-topic` never opens a socket.
+yourself. A page with no `data-live-topic` never opens a socket (it still
+answers `monk-live:refetch`).
 
 What the client does for you:
 
@@ -120,7 +121,9 @@ What the client does for you:
   page converges without a reload. It does the same once on every page load,
   after the server acknowledges its subscriptions: a change published
   between the server's render and the subscribe would otherwise be lost
-  (ADR 0021). That's one more request per load of a live page. If that refetch comes back as an error, a
+  (ADR 0021). That's one more request per load of a live page. The same
+  holds for topics a refetched page brings: once the server acknowledges
+  them, the page is refetched once more. If a refetch comes back as an error, a
   non-HTML response or any redirect (a login page, say) it stops rather than
   morph something wrong. Reconnects back off from 500ms to 30s.
 - **Notices a dead socket.** While the page is visible it pings the server
@@ -136,19 +139,74 @@ What the client does for you:
   doesn't try. A hidden page whose socket dropped tries once, then waits to
   be shown: iOS resets a socket opened by a hidden page within seconds.
 
-Everything it does is reported as DOM events on `document`; there is no JS
-API: `monk-live:connected`, `disconnected` (`{reason}`: `"closed"` with the
+Everything it does is reported as DOM events on `document`, and the one
+thing an app can ask of it is an event too; there is no JS API to import or
+call. It reports `monk-live:connected`, `disconnected` (`{reason}`: `"closed"` with the
 close `code`, `"timeout"`, or `"restored"`), `stale` (a ping went
 unanswered), `subscribed` (`{topics, denied}`), `patched`
 (`{target, mode, matched}`), `gap`, `resynced` (`{reason}`: `"first"` on
-every page load, `"reconnect"` or `"gap"`), `resync-failed`, `stopped`
-(`{reason}`).
+every page load, `"reconnect"`, `"gap"`, or `"app"`), `resync-failed`,
+`stopped` (`{reason}`).
+
+The event going the other way: the app dispatches `monk-live:refetch` on
+`document` after changing the URL, and the client refetches the page that
+URL names and morphs it in, as a resync (`resynced` with `"app"`). It
+works on any page that loads the client, with live topics or without.
 
 A resync morphs the whole page back to the server's markup, so whatever
 your JavaScript changes in the page when it loads (local times, a scroll
 to the newest message) also runs on `monk-live:resynced`. Since every load
 resyncs once, that's right after the load too; check the `reason` if the
 first one needs to be handled apart.
+
+### Search as you type
+
+A list with a search field or a filter updates as the person types, with
+no page load: the URL holds the query, the server renders the list for
+it, and Live refetches. Start from a plain GET form, which works without
+JavaScript (Enter searches with a page load):
+
+```erb
+<form method="get" action="/contacts" id="contact-search">
+  <input type="search" id="contact-q" name="q" value="<%= params["q"] %>">
+</form>
+<ul id="contacts"><%# the rows for params["q"] %></ul>
+```
+
+and in the app's JavaScript:
+
+```js
+const form = document.querySelector("#contact-search");
+let timer;
+const refetch = () => {
+  const url = new URL(form.action);
+  url.search = new URLSearchParams([...new FormData(form)].filter(([, v]) => v !== ""));
+  history.replaceState(history.state, "", url);
+  document.dispatchEvent(new CustomEvent("monk-live:refetch"));
+};
+form?.addEventListener("input", (event) => {
+  if (event.isComposing) return;
+  clearTimeout(timer);
+  timer = setTimeout(refetch, 250);
+});
+form?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearTimeout(timer);
+  refetch();
+});
+```
+
+- **The field keeps what's typed.** A morph never touches the focused
+  field's value, so an answer to "ma" doesn't erase the "r" typed while it
+  was on its way. It needs a stable `id`, as for any morph.
+- **The last query wins.** Refetches asked during a fetch become one more
+  fetch, of the URL as it is when that one starts.
+- **`replaceState`, not `pushState`**, so each letter isn't a Back step;
+  push your own state if each search should be.
+- **Answer any query with a page.** A refetch answered with an error or a
+  redirect stops Live as a resync does, and the URL now holds that query:
+  a reload would show the same error. To recover from a session that
+  expired mid-search, reload on `monk-live:stopped`.
 
 ### On phones
 

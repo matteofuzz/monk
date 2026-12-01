@@ -24,6 +24,10 @@ it. To test a page, render it and look for `data-live-topic`.
 - A live page refetches and morphs itself once after every load (and
   after a reconnect): JS that changes the page at load also runs on
   `monk-live:resynced`, or its change is undone.
+- A search or filter that updates as you type: change the URL
+  (`history.replaceState`) and dispatch `monk-live:refetch` on
+  `document`; no fetch-and-swap of your own (Live guide, "Search as you
+  type").
 - The demo (`/demo/live`) is development only; delete it when done.
 
 **Examples:** `live-rule` in `config/live.rb`; `live-broadcast` in
