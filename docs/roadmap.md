@@ -189,7 +189,20 @@ gets its own design doc and plan when work on it starts.
    since 0.29. `authorize(..., batch: true) { |subject, topics| ... }`
    checks a subscribe message's matching topics in one call. Opt-in.
 
-10. **Ruby 4.1 support, after its release** (expected 2026-12-25). The
+10. **0.31: Installing from any browser.** Built (2026-11-30,
+   `docs/plan-install-from-any-browser.md`). On Android only Chrome and
+   Samsung Internet install a real app with push; a link opened in Brave,
+   DuckDuckGo, Firefox or a chat app's browser never gets there. Monk
+   tells the page (`data-pwa-elsewhere`), hides the install banner there,
+   and `<%= monk_open_in_browser %>` opens the same URL in Chrome in one
+   tap (an `intent://` naming Chrome, not the default browser), with
+   Copy link and Not now. On iOS, a chat app's browser and Brave (no Add
+   to Home Screen) go to Safari, the install banner no longer shows
+   there, and the install sheet is worded per browser
+   (`data-pwa-browser`). Replaces the guide's "Open in browser" recipe.
+   Left: the checks on real phones, the plan's step 7.
+
+11. **Ruby 4.1 support, after its release** (expected 2026-12-25). The
    recheck in `docs/plan-ruby-4-1.md` §7: final NEWS, the suite on 4.0 and
    4.1, Linux/Docker, a load test for per-Ractor GC, then the templates
    and the upgrade guide.

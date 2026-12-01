@@ -14,6 +14,10 @@ class PwaBrowserTest < Minitest::Test
            "Version/26.6 Mobile/15E148 Safari/604.1".freeze
   ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 " \
             "Mobile Safari/537.36".freeze
+  CHROME_BRANDS = ["Chromium", "Google Chrome", "Not_A Brand"].freeze
+  BRAVE_BRANDS = ["Brave", "Chromium", "Not_A Brand"].freeze
+  IPHONE_CHROME = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) " \
+                  "CriOS/157.0.0.0 Mobile/15E148 Safari/604.1".freeze
 
   # Its own Chrome, not the Live tests' one: Ferrum opens every page in a
   # new browser context, which Chrome treats as incognito, and in incognito
@@ -219,7 +223,7 @@ class PwaBrowserTest < Minitest::Test
   # script run before the page's own gives it a stand-in prompt().
   def test_on_android_the_browsers_prompt_shows_the_banner_and_its_button_opens_it
     with_install_probe do |origin|
-      user_agent(ANDROID)
+      user_agent(ANDROID, brands: CHROME_BRANDS)
       @page.command("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
         addEventListener("beforeinstallprompt", (event) => {
           event.prompt = () => { window.prompted = true; };
@@ -227,6 +231,10 @@ class PwaBrowserTest < Minitest::Test
       JS
       @page.go_to("#{origin}/install-probe")
       wait_until { root_data("pwaPlatform") == "android" }
+
+      assert_nil root_data("pwaElsewhere"), "Chrome installs: no other browser to offer"
+      assert hidden?("[data-monk-open-browser-banner]")
+      assert hidden?("[data-monk-install-banner]"), "not until Chrome offers its prompt"
 
       @page.execute(<<~JS)
         document.addEventListener("monk-pwa:installable", () => { window.installableSeen = true; });
@@ -239,6 +247,124 @@ class PwaBrowserTest < Minitest::Test
       @page.evaluate("document.querySelector('[data-monk-install]').click()")
       assert @page.evaluate("window.prompted")
       refute @page.evaluate("document.querySelector('[data-monk-install-sheet]').open")
+    end
+  end
+
+  # --- installing from any browser (docs/plan-install-from-any-browser.md) ---
+
+  # Brave sends Chrome's user agent; its brands say it's Brave. The page
+  # offers Chrome, with the same URL, and Chrome's prompt (Brave fires
+  # one, for a shortcut) never shows the install banner.
+  def test_brave_on_android_is_offered_chrome_and_the_install_banner_yields
+    with_install_probe do |origin|
+      user_agent(ANDROID, brands: BRAVE_BRANDS)
+      record_pwa_events
+      @page.go_to("#{origin}/install-probe?next=%2Fchat#top")
+      wait_until { root_data("pwaPlatform") == "android" }
+
+      assert_equal "browser", root_data("pwaElsewhere")
+      refute hidden?("[data-monk-open-browser-banner]")
+      assert_equal ["android-browser"], visible_texts
+      refute hidden?('[data-monk-open-browser="android"]')
+      assert hidden?('[data-monk-open-browser="ios"]')
+      assert hidden?("[data-monk-open-browser-ios]")
+      intent = "intent://127.0.0.1:#{URI(origin).port}/install-probe?next=%2Fchat" \
+               "#Intent;scheme=https;package=com.android.chrome;end"
+      assert_equal intent,
+        @page.evaluate(%(document.querySelector('[data-monk-open-browser="android"]').getAttribute("href")))
+
+      @page.execute(%(window.dispatchEvent(new Event("beforeinstallprompt", { cancelable: true }))))
+      assert_equal "", root_data("pwaInstallable")
+      assert hidden?("[data-monk-install-banner]")
+
+      # The link's tap is reported; the navigation itself is stopped here.
+      @page.execute(<<~JS)
+        addEventListener("click", (event) => event.preventDefault(), true);
+        document.querySelector('[data-monk-open-browser="android"]').click();
+      JS
+      events = pwa_events.select { |event| %w[elsewhere open-browser].include?(event["name"]) }
+      assert_equal [{ "name" => "elsewhere", "reason" => "browser" },
+                    { "name" => "open-browser", "target" => "chrome" },], events
+    end
+  end
+
+  def test_copy_link_copies_the_page_and_not_now_hides_the_banner_for_a_while
+    with_install_probe do |origin|
+      user_agent(ANDROID, brands: BRAVE_BRANDS)
+      @page.go_to("#{origin}/install-probe?next=%2Fchat")
+      wait_until { root_data("pwaElsewhere") }
+
+      @page.execute(<<~JS)
+        navigator.clipboard.writeText = (text) => { window.copied = text; return Promise.resolve(); };
+        document.querySelector("[data-monk-copy-link]").click();
+      JS
+      wait_until { @page.evaluate("window.copied") }
+      assert_equal "#{origin}/install-probe?next=%2Fchat", @page.evaluate("window.copied")
+      assert_equal "Copied", @page.evaluate("document.querySelector('[data-monk-copy-link]').textContent")
+
+      @page.evaluate("document.querySelector('[data-monk-open-browser-dismiss]').click()")
+      assert hidden?("[data-monk-open-browser-banner]")
+      @page.refresh
+      wait_until { root_data("pwaElsewhere") }
+      assert hidden?("[data-monk-open-browser-banner]"), "dismissed for 7 days"
+
+      @page.execute(%(localStorage.setItem("monk-pwa:elsewhere-dismissed", String(Date.now() - 8 * 24 * 3600 * 1000))))
+      @page.refresh
+      wait_until { root_data("pwaElsewhere") }
+      refute hidden?("[data-monk-open-browser-banner]"), "back after 7 days"
+    end
+  end
+
+  # Without client hints (an older Brave, or none at all), Chrome's user
+  # agent and navigator.brave.
+  def test_brave_without_brands_is_told_by_navigator_brave
+    with_install_probe do |origin|
+      user_agent(ANDROID)
+      @page.command("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
+        Object.defineProperty(Navigator.prototype, "userAgentData", { get: () => undefined });
+        Object.defineProperty(Navigator.prototype, "brave", { get: () => ({ isBrave: () => Promise.resolve(true) }) });
+      JS
+      @page.go_to("#{origin}/install-probe")
+      wait_until { root_data("pwaPlatform") == "android" }
+
+      assert_equal "browser", root_data("pwaElsewhere")
+      refute hidden?("[data-monk-open-browser-banner]")
+    end
+  end
+
+  # On iOS a built-in browser is offered Safari, and the install sheet,
+  # which can't work there, isn't (a change from 0.30).
+  def test_an_iphone_apps_built_in_browser_is_offered_safari
+    with_install_probe do |origin|
+      user_agent("#{IPHONE} Instagram 380.0.0.0.0")
+      @page.go_to("#{origin}/install-probe?next=%2Fchat")
+      wait_until { root_data("pwaPlatform") == "ios" }
+
+      assert_equal "in-app", root_data("pwaElsewhere")
+      assert hidden?("[data-monk-install-banner]")
+      refute hidden?("[data-monk-open-browser-banner]")
+      assert_equal ["ios-in-app"], visible_texts
+      refute hidden?("[data-monk-open-browser-ios]")
+      assert_equal "x-safari-https://127.0.0.1:#{URI(origin).port}/install-probe?next=%2Fchat",
+        @page.evaluate(%(document.querySelector('[data-monk-open-browser="ios"]').getAttribute("href")))
+    end
+  end
+
+  # Chrome on an iPhone can add the app: the sheet says where its Share
+  # button is, and to sign in inside the app if it asks.
+  def test_on_an_iphone_chrome_gets_its_own_share_step
+    with_install_probe do |origin|
+      user_agent(IPHONE_CHROME)
+      @page.go_to("#{origin}/install-probe")
+      wait_until { root_data("pwaPlatform") == "ios" }
+
+      assert_equal "chrome", root_data("pwaBrowser")
+      assert_nil root_data("pwaElsewhere")
+      refute hidden?("[data-monk-install-banner]")
+      assert_equal [true, false, true], @page.evaluate(
+        "[...document.querySelectorAll('[data-monk-install-share]')].map((step) => step.hidden)",
+      )
+      refute hidden?("[data-monk-install-signin]")
     end
   end
 
@@ -399,7 +525,7 @@ class PwaBrowserTest < Minitest::Test
       }
     JS
     with_new_app(:pwa) do |dest|
-      File.write(File.join(dest, "app/views/install_probe.erb"), "<%= monk_install %>\n")
+      File.write(File.join(dest, "app/views/install_probe.erb"), "<%= monk_install %>\n<%= monk_open_in_browser %>\n")
       File.write(File.join(dest, "app/routes/install_probe.rb"), <<~RUBY)
         class App
           get("/install-probe") { render "install_probe" }
@@ -457,7 +583,39 @@ class PwaBrowserTest < Minitest::Test
     @page.evaluate("[...document.querySelectorAll('[data-monk-offline-reason]')].map((p) => p.hidden)")
   end
 
-  def user_agent(value) = @page.command("Emulation.setUserAgentOverride", userAgent: value)
+  # brands: navigator.userAgentData's, which tell Chrome from a look-alike
+  # sending its user agent (Brave's are ["Brave", "Chromium"]). Without
+  # them headless Chrome reports its own ("HeadlessChrome"), not Chrome.
+  def user_agent(value, brands: nil)
+    metadata = brands && {
+      brands: brands.map { |brand| { brand: brand, version: "157" } },
+      platform: value.include?("Android") ? "Android" : "", platformVersion: "", architecture: "", model: "",
+      mobile: value.include?("Mobile"),
+    }
+    override = { userAgent: value }
+    override[:userAgentMetadata] = metadata if metadata
+    @page.command("Emulation.setUserAgentOverride", **override)
+  end
+
+  def hidden?(selector) = @page.evaluate("document.querySelector(#{selector.to_json}).hidden")
+
+  def visible_texts
+    @page.evaluate("[...document.querySelectorAll('[data-monk-open-browser-text]')]" \
+                   ".filter((text) => !text.hidden).map((text) => text.dataset.monkOpenBrowserText)")
+  end
+
+  # Every monk-pwa:* event, from the page's first script on, as
+  # { "name" => ..., **detail } in window.__pwa.
+  def record_pwa_events
+    @page.command("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
+      window.__pwa = [];
+      for (const name of ["elsewhere", "open-browser", "installable"]) {
+        document.addEventListener("monk-pwa:" + name, (e) => window.__pwa.push({ name, ...e.detail }));
+      }
+    JS
+  end
+
+  def pwa_events = @page.evaluate("window.__pwa")
 
   def root_data(name) = @page.evaluate("document.documentElement.dataset.#{name} ?? null")
 

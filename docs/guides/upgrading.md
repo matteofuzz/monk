@@ -14,6 +14,32 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.31
+
+In the `Gemfile`, `gem "monkrb", "~> 0.31", require: "monk"` (what a new
+app gets; `"~> 0.30"` would also install 0.31, but not require it), then
+`bundle update monkrb`.
+
+### Installing from any browser (apps with pwa)
+
+- **Add `<%= monk_open_in_browser %>`** to the sign-in form (above the
+  email field) and to an invitation page, never to a page whose URL works
+  only once, and style its `monk-open-browser` classes
+  ([`pwa.md`](pwa.md#getting-to-a-browser-that-installs)). On Android it
+  offers Chrome to anyone in Brave, DuckDuckGo, Firefox or a chat app's
+  browser; on iOS, Safari from a chat app's browser (or Brave).
+- **Delete the "Open in browser" recipe** if the app copied it from the
+  guide: the `[data-open-browser]` click handler in `public/js/app.js`,
+  its markup, and its `.open-in-browser` CSS. Its Android link opened the
+  default browser, which may be one that can't install.
+- **`monk_install` no longer shows where another browser is offered**:
+  in a chat app's built-in browser on iOS (where its Add to Home Screen
+  sheet couldn't work) and in Brave, on Android even after Brave's own
+  install prompt. Its iOS sheet now names where Share is in Chrome and
+  in the other browsers; a sheet whose texts are overridden can set
+  `share_chrome:`, `share_menu:` and `signin_elsewhere:` too.
+- `data-pwa-in-app` stays as it was, for CSS that reads it.
+
 ## 0.30
 
 In the `Gemfile`, `gem "monkrb", "~> 0.30", require: "monk"` (what a new

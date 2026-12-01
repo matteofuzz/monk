@@ -4,6 +4,38 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
+## 0.31.0 - 2026-11-30
+
+Installing from any browser. Existing apps with pwa: add one helper, and
+delete the guide's "Open in browser" recipe if they copied it
+([`upgrading.md`](docs/guides/upgrading.md#031)).
+
+### Added
+
+- **`<%= monk_open_in_browser %>`.** On Android only Chrome and Samsung
+  Internet install a real app with web push. In any other browser
+  (Brave, DuckDuckGo, Firefox, a chat app's built-in one, ones Monk
+  doesn't know) the banner offers to open the same page in Chrome: an
+  `intent://` naming Chrome, where the guide's recipe opened the default
+  browser. On iOS, from a chat app's browser or Brave, Safari. With Copy
+  link, and Not now for 7 days. Its texts mention notifications only
+  when `Monk::Push` is configured.
+- **`data-pwa-elsewhere`** on `<html>` (`in-app`, `no-push`, `browser`)
+  and **`data-pwa-browser`** on iOS. Chrome is told from Brave and other
+  forks sending its user agent by `navigator.userAgentData`'s brands.
+- **Events `monk-pwa:elsewhere` and `monk-pwa:open-browser`.**
+
+### Changed
+
+- **`monk_install` doesn't show where another browser is offered**: in a
+  chat app's browser on iOS, whose Add to Home Screen sheet couldn't
+  work there, and in Brave on Android, whose install prompt only makes a
+  shortcut.
+- **`monk_install`'s iOS sheet follows the browser**: where Share is in
+  Safari, in Chrome's address bar, or in the menu, and outside Safari a
+  line saying to sign in inside the app if it asks (`share_chrome:`,
+  `share_menu:`, `signin_elsewhere:`).
+
 ## 0.30.0 - 2026-11-27
 
 Batched topic authorization in Live. Existing apps: nothing to change,

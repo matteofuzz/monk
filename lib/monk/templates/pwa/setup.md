@@ -23,6 +23,22 @@ banner, hidden until it applies, inviting people to install the app. On
 iOS its button shows how to Add to Home Screen; on Android it opens
 Chrome's prompt. It has no styles: style its `monk-install` classes.
 
+On Android only Chrome and Samsung Internet install the app for real
+(with notifications); Brave, DuckDuckGo, Firefox and a chat app's
+built-in browser don't. Add `<%= monk_open_in_browser %>` to the pages a
+shared link lands on, before sign-in: the sign-in form (above the email
+field, so people switch before asking for a link) and an invitation. It
+stays hidden in Chrome, and elsewhere offers to open the same page in
+Chrome (Safari, from an iPhone app's built-in browser), with Copy link and
+Not now. Never put it on a page whose URL works only once. It has no
+styles either; a start:
+
+```css
+.monk-open-browser { display: grid; gap: .5rem; padding: 1rem; border: 1px solid; border-radius: .5rem; }
+.monk-open-browser[hidden], .monk-open-browser [hidden] { display: none; }
+.monk-open-browser__button { font-weight: bold; }
+```
+
 ### Offline
 
 Add `<%= monk_offline %>` to `app/views/layouts/app.erb`: a banner,
