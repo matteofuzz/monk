@@ -114,12 +114,15 @@ module LiveBrowserHelpers
     # Sent with every response; nil sends none, as Monk doesn't on HTML,
     # which lets Chrome keep the page in its back/forward cache.
     attr_accessor :cache_control
+    # Every page path fetched, query included, in order.
+    attr_reader :page_paths
 
     def initialize
       @server = TCPServer.new("127.0.0.1", 0)
       @port = @server.addr[1]
       @page = [200, {}, "", 0, false]
       @page_hits = 0
+      @page_paths = []
       @js_overrides = {}
       @cache_control = "no-store"
       @thread = Thread.new { loop { handle(@server.accept) } }
@@ -131,8 +134,16 @@ module LiveBrowserHelpers
     # once: the server state changing right after the render, before the
     # client could subscribe.
     def serve_page(body, status: 200, headers: {}, delay: 0, drop: false, then_serve: nil)
+      @router = nil
       @page = [status, headers, body, delay, drop]
       @then = then_serve
+    end
+
+    # A page that follows its URL, as an app's list with a search: the block
+    # gets the path (query included) and returns the response's body, or
+    # [body, delay]. Replaces #serve_page until #serve_page is called again.
+    def serve_by_path(&block)
+      @router = block
     end
 
     def close
@@ -167,6 +178,9 @@ module LiveBrowserHelpers
       when "/login"
         write(client, 200, { "content-type" => "text/html" }, "<body>login</body>")
       else
+        @page_paths << path
+        return route(client, path) if @router
+
         status, headers, body, delay, drop = @page
         @page_hits += 1
         if @then
@@ -178,6 +192,13 @@ module LiveBrowserHelpers
 
         write(client, status, { "content-type" => "text/html; charset=utf-8" }.merge(headers), body)
       end
+    end
+
+    def route(client, path)
+      @page_hits += 1
+      body, delay = @router.call(path)
+      sleep delay if delay&.positive?
+      write(client, 200, { "content-type" => "text/html; charset=utf-8" }, body)
     end
 
     def write(client, status, headers, body)
