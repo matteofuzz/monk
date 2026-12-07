@@ -11,5 +11,5 @@ The accepted cost is that anything beyond one prompt and one answer (a conversat
 - `ruby_llm`, or another LLM gem (rejected: it can't run in a worker Ractor, see above)
 - An official SDK per provider (rejected: one gem per provider, none checked against Ractors, and the formats are small)
 - One adapter per vendor (rejected: most vendors speak the OpenAI format; the scheme names the format)
-- Streaming, conversations, tools and a tool loop from the start (deferred: the basic case doesn't need them; docs/plan-llm-mcp.md lists them as later)
+- Streaming, conversations, tools and a tool loop from the start (deferred: the basic case doesn't need them; docs/history/plan-llm-mcp.md lists them as later)
 - Keep-alive connections per Ractor (deferred: a call's latency is the model's, not the TLS handshake's)

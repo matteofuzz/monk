@@ -14,7 +14,7 @@ class GeneratorsExamplesTest < Minitest::Test
   # because with live bin/websocket_server runs live's handler, never the
   # chat example's -- and that way each transport is used by one.
   SUITES = {
-    without_live: [%i[postgres redis mail llm auth jobs websocket storage push], { transport: "redis" }],
+    without_live: [%i[postgres redis mail llm auth mcp jobs websocket storage push], { transport: "redis" }],
     with_live: [%i[live presence pwa], { transport: "postgres" }],
   }.freeze
 
@@ -254,6 +254,33 @@ class GeneratorsExamplesTest < Minitest::Test
         port&.close
       end
     RUBY
+    "mcp-endpoint" => <<~RUBY,
+      def test_mcp_endpoint
+        session, = push_session
+        call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "who_am_i", arguments: {} } }
+
+        status, body = request("POST", "/mcp", call, "HTTP_AUTHORIZATION" => "Bearer \#{session[:token]}")
+
+        assert_equal 200, status
+        assert_equal session[:subject], JSON.parse(body)["result"]["content"][0]["text"]
+        assert_equal 401, request("POST", "/mcp", call).first, "a Bearer token only"
+        assert_equal 405, request("GET", "/mcp").first
+      end
+    RUBY
+    "mcp-connect" => <<~RUBY,
+      def test_mcp_connect
+        _session, env = push_session
+
+        assert_equal 200, request("GET", "/mcp/connect", nil, env).first
+        status, body = request("POST", "/mcp/connect", nil, env)
+        token = body[/Bearer ([A-Za-z0-9_-]+)/, 1]
+
+        assert_equal 200, status
+        assert Monk::Auth.verify(token), "a session of its own"
+        assert_equal 302, request("POST", "/mcp/disconnect", nil, env).first
+        refute Monk::Auth.verify(token), "disconnected"
+      end
+    RUBY
     "push-subscribe" => <<~RUBY,
       def test_push_subscribe
         session, env = push_session
@@ -338,7 +365,8 @@ class GeneratorsExamplesTest < Minitest::Test
     end
 
     # A signed-in session, and the env a page's request carries with it:
-    # the session and CSRF cookies, and the X-CSRF-Token header.
+    # the session and CSRF cookies, and the X-CSRF-Token header. Used by
+    # every example that needs someone logged in, push's and mcp's.
     def push_session
       session = Monk::Auth.redeem(Monk::Auth.request_login("push-#{rand(1_000_000)}@example.test")[:token])
       csrf = Monk::Auth.csrf_token_for(session[:token])

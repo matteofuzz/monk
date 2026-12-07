@@ -14,6 +14,28 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.34
+
+In the `Gemfile`, `gem "monkrb", "~> 0.34", require: "monk"`, then
+`bundle update monkrb`. Nothing else for an app without MCP: a `Time`
+saved to Postgres now keeps its microseconds by itself.
+
+### Adding mcp to an app made before 0.34
+
+`monk add mcp` writes `config/mcp.rb` and `app/tools/`, but an older
+`config/load.rb` loads neither. Add `mcp` to the modules' list, after
+`llm` (or after `mail` if the app has no `llm` in it yet):
+
+```ruby
+%w[persistence redis auth mail llm mcp jobs websocket live presence storage pwa push].each do |name|
+```
+
+and `tools` to the roles' list, after `jobs`:
+
+```ruby
+%w[models presenters helpers mailers broadcasts jobs tools].each do |role|
+```
+
 ## 0.33
 
 In the `Gemfile`, `gem "monkrb", "~> 0.33", require: "monk"`, then

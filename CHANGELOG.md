@@ -4,6 +4,42 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
+## 0.34.0 - 2026-12-07
+
+A person's agent can call the app's tools: `Monk::Mcp`. And a `Time`
+saved to Postgres keeps its fraction of a second. Existing apps: change
+the `Gemfile`; to add mcp, two lines in `config/load.rb`
+([`upgrading.md`](docs/guides/upgrading.md#034)).
+
+### Added
+
+- **`Monk::Mcp`** (`require "monk/mcp"`, `docs/guides/mcp.md`, ADR
+  0024): an MCP endpoint, so an agent such as Claude Code calls the
+  app's tools as a signed-in person. `Monk::Mcp.tool(name:,
+  description:, input:) { |args, ctx| }` defines a tool (`ctx.subject`
+  is who's acting); `Monk::Mcp.server(name:, tools:)` lists them;
+  `post("/mcp") { mcp MCP }` answers, 401 without a valid Bearer token
+  (a `Monk::Auth` session). One stateless JSON `POST` for both MCP
+  2026-07-28 (`server/discover`, checked headers) and 2025-11-25
+  (`initialize`, `ping`). Arguments are checked against the input before
+  the block runs; `Monk::Mcp::ToolError` is a message for the agent, any
+  other exception is logged. Its own handler, because the `mcp` gem
+  can't run in a worker Ractor.
+- **`monk add mcp`** (needs auth): `config/mcp.rb`, a `who_am_i` tool in
+  `app/tools/` (a new role, loaded after jobs), the `mcp-endpoint` and
+  `mcp-connect` examples (the route, and a page giving a signed-in
+  person a token and the `claude mcp add` line), a test, and the
+  SETUP.md and AGENTS.md sections.
+
+### Fixed
+
+- **A `Time` lost its fraction of a second in Postgres.** Every query
+  parameter went as `#to_s`, and `Time#to_s` drops sub-seconds:
+  `Model.create(at: Time.now)`, `update`, `where` and `exec_params`
+  stored or compared a time truncated to the second. A `Time` now goes
+  with its microseconds and offset, on every connection
+  `Monk::Persistence::Pg` opens.
+
 ## 0.33.0 - 2026-12-07
 
 An app can call an LLM with its own key: `Monk::Llm`. Existing apps:

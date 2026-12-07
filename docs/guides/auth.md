@@ -239,6 +239,11 @@ its first launch the app asks for a session of its own:
   `expires_at`) and sets the cookies for the new one. The old one is left
   to Safari.
 
+An agent's token for [`Monk::Mcp`](mcp.md) is the same thing: a split of
+the browser's session, shown once on the app's "Connect an agent" page
+and sent as `Authorization: Bearer`. `revoke_all(subject)` ends it with
+every other session of that person.
+
 ## Sending the magic link from a job
 
 With [background jobs](jobs.md), the login request doesn't have to wait

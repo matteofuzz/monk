@@ -37,6 +37,7 @@ modules it needs, first:
 | `mail` | email over SMTP; printed to the console in development ([`mail.md`](mail.md)) | — |
 | `llm` | calling an LLM with the app's key; `fake://` in development and test ([`llm.md`](llm.md)) | — |
 | `auth` | passwordless login by email link or code ([`auth.md`](auth.md)) | `postgres`, `mail` |
+| `mcp` | an MCP endpoint: agents call the app's tools as a signed-in person ([`mcp.md`](mcp.md)) | `auth` |
 | `jobs` | background jobs on Postgres, run by `bin/jobs` ([`jobs.md`](jobs.md)) | `postgres` |
 | `websocket` | the WebSocket server process ([`websocket.md`](websocket.md)) | `postgres` or `redis` |
 | `live` | HTML pushed to open pages ([`live.md`](live.md)) | `websocket` |
@@ -117,6 +118,10 @@ out where that code goes (below). **A test** in `test/` proves the wiring:
 - **llm:** `config/llm.rb` (`LLM_URL`, unset in development and test:
   `fake://`, whose answer is the prompt), and the `llm-translate` example
   in `app/routes/llm.rb`, driven with `curl`; a test that calls `fake://`.
+- **mcp:** `config/mcp.rb`, the `who_am_i` tool in `app/tools/`, and the
+  `mcp-endpoint` and `mcp-connect` examples in `app/routes/mcp.rb` (the
+  route agents call, and the page giving a signed-in person a token, with
+  `app/views/mcp/connect.erb`); a test that calls the tool.
 - **storage:** `config/storage.rb` (`STORAGE_URL`, unset in development
   and test: files under `storage/<env>`, ignored by git), and the
   `storage-upload`, `storage-confirm` and `storage-download` examples in
@@ -169,12 +174,13 @@ config.ru              # require_relative "config/load"; require_relative "app/a
 config/
   settings.rb          # the app's settings; loads .env
   load.rb              # every module's config that exists, then app/ by role
-  persistence.rb redis.rb auth.rb ... llm.rb ... pwa.rb push.rb   # one per module added
+  persistence.rb redis.rb auth.rb ... llm.rb mcp.rb ... pwa.rb push.rb   # one per module added
   recurring.rb         # with jobs: the recurring jobs
 app/
   app.rb               # class App < Monk::Base, its base routes; loads app/routes/*.rb
   routes/              # more routes, one file per module or feature, each reopening class App
   models/  presenters/  helpers/  mailers/  broadcasts/  jobs/   # each with a .keep
+  tools/               # with mcp: the tools agents call
   views/               # layouts/, and mail/, live/, auth/ as modules add templates
   sockets/             # with websocket: socket handlers, when the app doesn't use live
 db/migrate/  public/  bin/  test/
@@ -186,7 +192,7 @@ SETUP.md  AGENTS.md  CLAUDE.md
 
 `config.ru` is the same for every app. `config/load.rb` is too: it
 requires `config/settings`, then each module's config that exists, in a
-fixed order (`persistence redis auth mail llm jobs websocket live presence storage pwa push`),
+fixed order (`persistence redis auth mail llm mcp jobs websocket live presence storage pwa push`),
 then loads `app/`. It never boots the app; `config.ru`'s `Monk.boot(App)`
 does. `bin/jobs`, `bin/console` and the test helper require `config/load`
 too, so they see the same configs, models, mailers and jobs as
@@ -197,7 +203,8 @@ load only the configs they need.
 
 `app/` has one directory per role: what the rest of the app calls that
 code for, whatever its base class. Every role directory is created, even
-when empty, so the tree shows where each kind of code goes:
+when empty, so the tree shows where each kind of code goes (`app/tools/`
+only with mcp):
 
 | Directory | The rest of the app calls it to | For example |
 |---|---|---|
@@ -207,6 +214,7 @@ when empty, so the tree shows where each kind of code goes:
 | `app/mailers/` | send an email: subject, text, an `app/views/mail/` template | `AppMailer.welcome`, `AuthMailer::MAGIC_LINK` |
 | `app/broadcasts/` | push a change to open pages (`Monk::Live.patch`/`batch`) | the patches sent when a message arrives |
 | `app/jobs/` | run work later, in `bin/jobs` (`Monk::Job` subclasses) | `HelloJob` |
+| `app/tools/` | with mcp: list in the MCP server, for agents to call (`Monk::Mcp.tool`) | `WhoAmI` |
 | `app/views/` | render HTML (`.erb` only) | every template |
 
 - **Routes:** `app/app.rb` holds `class App` and its base routes, and

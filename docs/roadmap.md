@@ -211,18 +211,22 @@ gets its own design doc and plan when work on it starts.
    acknowledged, or to a topic a resync brought.
 
 12. **0.33: Calling LLMs, `Monk::Llm`.** Built (2026-12-07,
-   `docs/plan-llm-mcp.md`). Left: real calls to Anthropic, OpenAI and
+   `docs/history/plan-llm-mcp.md`). Left: real calls to Anthropic, OpenAI and
    a local Ollama, from a job. The app calls a model with its own key, to
    translate, summarize or classify: one `Monk::Llm.chat`, accounts by
    URL (`anthropic://`, `openai://` for any OpenAI-compatible provider,
    `fake://` for tests), plain `Net::HTTP` because the existing gems
    don't run in a worker Ractor. `monk add llm`.
 
-13. **0.34: An MCP endpoint, `Monk::Mcp`.** Planned (same plan). A
-   person's agent (Claude Code, say) calls the app's tools as that
-   person: tools with an `(args, ctx)` block, one `POST /mcp` route,
-   Bearer tokens from `Monk::Auth`, and a page to connect an agent.
-   `monk add mcp`.
+13. **0.34: An MCP endpoint, `Monk::Mcp`.** Built (2026-12-07,
+   `docs/history/plan-llm-mcp.md`). Left: Claude Code connected with a token to
+   a deployed app. A person's agent (Claude Code, say) calls the app's
+   tools as that person: tools with an `(args, ctx)` block, one
+   stateless `POST /mcp` for MCP 2026-07-28 and 2025-11-25, Bearer
+   tokens from `Monk::Auth`, and a page to connect an agent. Its own
+   handler, because the `mcp` gem doesn't run in a worker Ractor.
+   `monk add mcp`. With a fix: a `Time` saved to Postgres keeps its
+   microseconds.
 
 14. **Ruby 4.1 support, after its release** (expected 2026-12-25). The
    recheck in `docs/plan-ruby-4-1.md` §7: final NEWS, the suite on 4.0 and

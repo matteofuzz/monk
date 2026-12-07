@@ -1,7 +1,8 @@
 # Plan: LLM calls and an MCP endpoint (`Monk::Llm`, `Monk::Mcp`)
 
-Status: planned 2026-12-07. Part a built 2026-12-07 on
-`main_dev/v_0_33` (left: its "Done when"); part b not started. Two small opt-in modules, two releases,
+Status: done. Part a released in 0.33.0, part b in 0.34.0 (both
+2026-12-07); each one's "Done when", a check on a deployed app, is left
+(roadmap 12 and 13). Two small opt-in modules, two releases,
 both before Ruby 4.1 support (roadmap 14): `Monk::Llm` in 0.33.0,
 `Monk::Mcp` in 0.34.0. Kept stupid simple: only the two basic cases.
 
@@ -61,12 +62,16 @@ a job.
 
 ## b) `Monk::Mcp` (0.34.0)
 
+**Built** (2026-12-07, ADR 0024, `docs/guides/mcp.md`). Left: the "Done
+when" check on a deployed app.
+
 ```ruby
 # app/tools/search_notes.rb
 SearchNotes = Monk::Mcp.tool(
   name: "search_notes",
   description: "Search the person's notes",
   input: { query: { type: "string", required: true } },
+  read_only: true,
 ) do |args, ctx|
   Note.search(ctx.subject, args[:query]).map(&:to_h)
 end
@@ -74,30 +79,49 @@ end
 # app/routes/mcp.rb
 MCP = Monk::Mcp.server(name: "my_app", tools: [SearchNotes])
 
-post("/mcp", allow_cross_origin: true) { mcp MCP }
+post("/mcp") { mcp MCP }
+get("/mcp") { mcp_not_allowed }
 ```
 
 - **The endpoint**: JSON-RPC over one `POST`, plain JSON replies, no
-  sessions, no streaming. Methods: `initialize`, `ping`, `tools/list`,
-  `tools/call`; notifications get 202. Anything else: method not found.
-- **Tools**: a name, a description, the input fields, a block
-  `(args, ctx)`. `ctx.subject` is who's acting: the tool checks
-  permissions with it. The block returns a String or a Hash/Array
-  (sent as JSON); a raised error becomes an error result for the agent.
+  sessions, no streaming; notifications get 202, GET gets 405. Two
+  protocol versions on the same route, told apart per message:
+  - **2026-07-28** (a protocol version in `params._meta`):
+    `server/discover`, `tools/list`, `tools/call`. The
+    `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers must
+    match the body (400, `-32020`); another version gets 400, `-32022`,
+    with the supported ones; an unknown method 404. Results carry
+    `resultType: "complete"`; `tools/list` and `server/discover` say
+    `cacheScope: "private"`, `ttlMs` one hour.
+  - **2025-11-25 and earlier** (anything else): `initialize` (answers the
+    client's version if it's one of 2025-11-25, 2025-06-18, 2025-03-26,
+    2025-11-25 otherwise), `ping`, `tools/list`, `tools/call`.
+- **Tools**: a name, a description, the input fields, `read_only:`, a
+  block `(args, ctx)`, made a shareable Proc when defined (a block over
+  mutable state fails there). `ctx.subject` is who's acting. Arguments
+  are checked first (required, unknown, top-level type). The block
+  returns a String, or a Hash/Array (sent as JSON); `Monk::Mcp::ToolError`
+  becomes an error result with its message, any other exception an
+  error result saying "an internal error", logged.
 - **Auth**: Bearer only. The `mcp` helper reads `Authorization: Bearer`,
-  verifies it with `Monk::Auth`, and answers 401 without a valid one.
-  An `Origin` header, when sent, must be the app's own.
+  verifies it with `Monk::Auth`, and answers 401 with
+  `WWW-Authenticate: Bearer` without a valid one. Never the cookie.
+  Monk's cross-origin check refuses another site's browser (403).
 - **Getting a token**: the scaffold adds a "Connect an agent" page:
   `Monk::Auth.split` of the person's session, shown once with the line
   to paste:
   `claude mcp add --transport http -s user my_app https://.../mcp --header "Authorization: Bearer ..."`.
-  Revoking: "log out everywhere" (`Monk::Auth.revoke_all`).
-- Files: `lib/monk/mcp.rb`, `mcp/handler.rb`. Target: about 250 lines.
-- `monk add mcp` (needs `auth`): `app/tools/` with one example, the
-  route, the connect page, a test.
+  Revoking: "disconnect every agent" (`Monk::Auth.revoke_all`).
+- Files: `lib/monk/mcp.rb`, `mcp/handler.rb`, `mcp/tool.rb`: 375 lines.
+- `monk add mcp` (needs `auth`): `app/tools/` (a new role in
+  `config/load.rb`, after jobs) with `who_am_i`, the commented
+  `mcp-endpoint` and `mcp-connect` examples, the connect page, a test.
 
-**Tests**: each method, a tool call as a signed-in subject, 401
-without a token, a raising tool, a bad request. From worker Ractors.
+**Tests**: each method of both versions, the header checks, a tool call
+as a signed-in subject, 401 without a token, with an unknown or revoked
+one, or with only the cookie, 403 from another site, a raising tool, a
+bad request. The endpoint from worker Ractors; the examples uncommented
+in a generated app.
 
 **Done when**: Claude Code, connected with a token to a deployed app,
 lists and calls a tool as that person.
