@@ -14,7 +14,7 @@ class GeneratorsExamplesTest < Minitest::Test
   # because with live bin/websocket_server runs live's handler, never the
   # chat example's -- and that way each transport is used by one.
   SUITES = {
-    without_live: [%i[postgres redis mail auth jobs websocket storage push], { transport: "redis" }],
+    without_live: [%i[postgres redis mail llm auth jobs websocket storage push], { transport: "redis" }],
     with_live: [%i[live presence pwa], { transport: "postgres" }],
   }.freeze
 
@@ -50,6 +50,15 @@ class GeneratorsExamplesTest < Minitest::Test
         assert_equal 200, request("POST", "/welcome", email: "ann@example.test", name: "Ann").first
 
         assert_includes File.read(File.expand_path("../log/test.log", __dir__)), %(subject="Welcome, Ann")
+      end
+    RUBY
+    "llm-translate" => <<~RUBY,
+      def test_llm_translate
+        status, body = request("POST", "/translate", text: "Good morning", to: "Italian")
+
+        assert_equal 200, status
+        assert_equal "Good morning", JSON.parse(body)["translation"], "fake:// answers with the prompt"
+        assert_equal 422, request("POST", "/translate", text: "Hi", to: "Klingon").first
       end
     RUBY
     "auth-routes" => <<~RUBY,
