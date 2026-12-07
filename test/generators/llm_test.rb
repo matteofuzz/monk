@@ -1,6 +1,6 @@
 require_relative "../test_helper"
 
-# monk add llm (docs/plan-llm-mcp.md, a): no service, no migration; an
+# monk add llm (docs/history/plan-llm-mcp.md, a): no service, no migration; an
 # unset LLM_URL is fake:// in development and test.
 class GeneratorsLlmTest < Minitest::Test
   include GeneratorTestHelpers

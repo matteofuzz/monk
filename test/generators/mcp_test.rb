@@ -1,7 +1,7 @@
 require_relative "../test_helper"
 require "pg"
 
-# monk add mcp (docs/plan-llm-mcp.md, b): needs auth for its tokens; no
+# monk add mcp (docs/history/plan-llm-mcp.md, b): needs auth for its tokens; no
 # service, no migration, no setting.
 class GeneratorsMcpTest < Minitest::Test
   include GeneratorTestHelpers

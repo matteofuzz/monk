@@ -27,6 +27,7 @@ modules it adds.
 | `mail` | — | outbound SMTP to a relay (see [`mail.md`](mail.md)) | `MAIL_URL`, `MAIL_FROM` | `net-smtp` |
 | `llm` | — | outbound HTTPS to the LLM provider, or a local server such as Ollama (see [`llm.md`](llm.md)) | `LLM_URL` | — |
 | `auth` | — | — | `AUTH_SECRET`, `PUBLIC_URL` | — |
+| `mcp` | (`bin/server`'s) | — | `PUBLIC_URL` (in the line the connect page shows; see [`mcp.md`](mcp.md)) | — |
 | `jobs` | `bin/jobs` **required** (below) | Postgres | `JOBS_WORKERS`, `JOBS_QUEUES` | — |
 | `websocket` | `bin/websocket_server` **required** | its transport: Postgres (`LISTEN`/`NOTIFY`) or Redis | `WS_ALLOWED_ORIGINS` (origins besides `PUBLIC_URL`), `WS_PROCESSES` (1) | — |
 | `live` | (websocket's) | — | `PUBLIC_URL`, `LIVE_WS_URL` (default from it) | — |
