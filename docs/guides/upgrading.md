@@ -14,6 +14,12 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.32.1
+
+`bundle update monkrb`. Nothing else; an item an app appends or prepends
+with Live should have an `id`, so it's never shown twice
+([`live.md`](live.md)).
+
 ## 0.32
 
 In the `Gemfile`, `gem "monkrb", "~> 0.32", require: "monk"`, then
@@ -46,6 +52,10 @@ app gets; `"~> 0.30"` would also install 0.31, but not require it), then
   in the other browsers; a sheet whose texts are overridden can set
   `share_chrome:`, `share_menu:` and `signin_elsewhere:` too.
 - `data-pwa-in-app` stays as it was, for CSS that reads it.
+- **The pwa sections of `AGENTS.md` and `SETUP.md`**: replace them with
+  this Monk's, as in [0.29](#offline-apps-with-pwa)'s last step. They
+  now say where `monk_open_in_browser` goes, and never on a page whose
+  URL works once. Done for 0.29 with this Monk, nothing more to do.
 
 ## 0.30
 
@@ -111,6 +121,13 @@ the render and the subscribe isn't lost (ADR 0021). What to check:
    in `compose.yaml`, copy `web`'s `healthcheck` (`monk help deploy --file
    compose.yaml`). On other platforms, point the health check at
    `/_monk/up`.
+6. **The pwa sections of `AGENTS.md` and `SETUP.md`**: replace each,
+   from its `<!-- monk:module pwa -->` line to the next such line (or the
+   end), with this Monk's (in the gem, under `$(bundle info monkrb
+   --path)/lib/monk/templates/pwa/`; put the app's name where it says
+   `{{app}}`). Upgrading never rewrites them, and the old `AGENTS.md`
+   section tells the app's agents that `sw.js` has no `fetch` handler, on
+   purpose: one would take step 2's handler for a mistake.
 
 ## 0.28.2
 

@@ -72,7 +72,7 @@ matches. The same call takes `mode:`:
 | --- | --- |
 | `patch(topic, to:, partial:, **locals)` | morph it into the new HTML (default; keeps focus, typed text, scroll) |
 | `patch(..., mode: :replace)` | swap it outright |
-| `append` / `prepend` | insert the HTML as its last / first child |
+| `append` / `prepend` | insert the HTML as its last / first child; a top-level element whose `id` is already a child is morphed in place instead, so give appended items an `id` |
 | `remove(topic, to:)` | delete it (renders nothing) |
 | `batch(topic) { \|b\| b.patch(...); b.remove(...) }` | several of the above in one message |
 
