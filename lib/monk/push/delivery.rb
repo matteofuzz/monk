@@ -13,7 +13,7 @@ module Monk
       # offline: a day by default. 0 means now or never.
       TTL = 86_400
       MAX_TTL = 28 * 86_400
-      URGENCIES = %w[very-low low normal high].freeze
+      URGENCIES = Ractor.make_shareable(%w[very-low low normal high])
       # RFC 8030: a Topic is up to 32 base64url characters; a message with
       # the same topic replaces one still waiting.
       TOPIC = /\A[A-Za-z0-9_-]{1,32}\z/

@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
+## 0.32.3 - 2026-12-07
+
+Four constants a worker Ractor reads are now shareable. Existing apps:
+`bundle update monkrb`, nothing else.
+
+### Fixed
+
+- **`where(col: { gt: 5 })` raised in a route.** The comparison
+  operators were a frozen Hash of unfrozen strings, so a worker Ractor
+  reading them raised `Ractor::IsolationError`. The same held for the
+  loopback hosts `Monk::Push.subscribe` checks, the urgencies a push
+  `DeliveryJob` checks, and the SMTP errors a mail `DeliveryJob` treats
+  as permanent, read only when a delivery failed. A test now checks every
+  Monk constant is shareable, except a listed few only boot reads.
+
 ## 0.32.2 - 2026-12-07
 
 A plain-string response is sent as text, and a used login link goes back

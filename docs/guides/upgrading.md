@@ -14,6 +14,10 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.32.3
+
+`bundle update monkrb`. Nothing else.
+
 ## 0.32.2
 
 `bundle update monkrb`. A route returning a plain string is now sent as

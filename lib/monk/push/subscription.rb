@@ -13,7 +13,7 @@ module Monk
       MAX_ENDPOINT = 2048
       # http only on this machine: Monk's own tests stand a push service up
       # there. Every real push service is https.
-      LOOPBACK = %w[127.0.0.1 localhost ::1 [::1]].freeze
+      LOOPBACK = Ractor.make_shareable(%w[127.0.0.1 localhost ::1 [::1]])
 
       # string or symbol keys; InvalidSubscriptionError for anything a
       # browser wouldn't send.

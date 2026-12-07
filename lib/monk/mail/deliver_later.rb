@@ -16,7 +16,7 @@ module Monk
       # a 5xx reply, a malformed command, refused credentials. Everything
       # else -- a 4xx "try later", a refused connection, TLS, a timeout --
       # is worth retrying.
-      PERMANENT_SMTP_ERRORS = %w[Net::SMTPFatalError Net::SMTPSyntaxError Net::SMTPAuthenticationError].freeze
+      PERMANENT_SMTP_ERRORS = Ractor.make_shareable(%w[Net::SMTPFatalError Net::SMTPSyntaxError Net::SMTPAuthenticationError])
 
       def self.perform(fields)
         Monk::Mail.deliver(**fields.transform_keys(&:to_sym))
