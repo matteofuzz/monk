@@ -64,6 +64,8 @@ class GeneratorsExamplesTest < Minitest::Test
 
         status, _body, headers = request("GET", "/auth/callback/\#{token}")
         assert_equal 302, status
+        used_status, _body, used_headers = request("GET", "/auth/callback/\#{token}")
+        assert_equal [302, "/login"], [used_status, used_headers["location"]], "a used link goes back to the login page"
         cookies = Array(headers["set-cookie"]).to_h { |cookie| cookie.split(";").first.split("=", 2) }
         logged_in = { "HTTP_COOKIE" => cookies.map { |name, value| "\#{name}=\#{value}" }.join("; ") }
         assert_equal [200, %({"email":"\#{email}"})], request("GET", "/me", nil, logged_in).first(2)

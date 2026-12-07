@@ -14,6 +14,27 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.32.2
+
+`bundle update monkrb`. A route returning a plain string is now sent as
+`text/plain; charset=utf-8`; one that meant HTML should `render`, or set
+`headers["content-type"]` itself.
+
+### Apps with auth
+
+In `app/routes/auth.rb`, send a used or expired login link back to the
+login page instead of a bare 401 text page:
+
+```ruby
+get("/auth/callback/:token") do
+  session = Monk::Auth.redeem(params[:token])
+  # Back to the login page, where a new link or code can be asked for.
+  redirect("/login", flash: "This link has expired or was already used.") unless session
+  set_session_cookie(session)
+  redirect(session[:redirect_to] || "/")
+end
+```
+
 ## 0.32.1
 
 `bundle update monkrb`. Nothing else; an item an app appends or prepends
