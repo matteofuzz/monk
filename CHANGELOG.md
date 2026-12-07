@@ -4,6 +4,23 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
+## 0.32.2 - 2026-12-07
+
+A plain-string response is sent as text, and a used login link goes back
+to the login page. Existing apps with auth: change one route by hand
+([`upgrading.md`](docs/guides/upgrading.md#0322)).
+
+### Fixed
+
+- **A route returning a plain string sent no content-type.** A String
+  body (`get("/hello") { "Hello" }`, `halt(401, "Expired.")`) now goes
+  out as `text/plain; charset=utf-8` unless the route set its own;
+  `render`, `json` and empty bodies are unchanged.
+- **An expired or used login link showed a bare text page.** The
+  `/auth/callback/:token` route `monk add auth` writes now redirects to
+  `/login` with that message as a flash, where a new link or code can be
+  asked for. Existing apps: change the route by hand.
+
 ## 0.32.1 - 2026-12-07
 
 A patch is no longer undone by the resync it races. Existing apps:

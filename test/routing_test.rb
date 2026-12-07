@@ -12,6 +12,24 @@ class RoutingTest < Minitest::Test
     assert_equal "hi", body.join
   end
 
+  def test_a_string_body_without_a_content_type_is_plain_text
+    app = Class.new(Monk::Base) do
+      get("/x") { "hi" }
+      get("/halted") { halt(401, "Expired.") }
+      get("/typed") do
+        headers["content-type"] = "text/csv"
+        "a,b"
+      end
+      get("/empty") { halt(401) }
+    end
+
+    assert_equal "text/plain; charset=utf-8", app.call(env_for("GET", "/x"))[1]["content-type"]
+    assert_equal "text/plain; charset=utf-8", app.call(env_for("GET", "/halted"))[1]["content-type"]
+    assert_equal "text/csv", app.call(env_for("GET", "/typed"))[1]["content-type"]
+    assert_nil app.call(env_for("GET", "/empty"))[1]["content-type"]
+    assert_nil app.call(env_for("GET", "/missing"))[1]["content-type"]
+  end
+
   def test_unmatched_path_returns_404
     app = Class.new(Monk::Base) do
       get("/x") { "hi" }

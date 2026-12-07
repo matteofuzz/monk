@@ -53,7 +53,9 @@
 #
 #   # The link in the email: callback_path in config/auth.rb.
 #   get("/auth/callback/:token") do
-#     session = Monk::Auth.redeem(params[:token]) || halt(401, "This link has expired or was already used.")
+#     session = Monk::Auth.redeem(params[:token])
+#     # Back to the login page, where a new link or code can be asked for.
+#     redirect("/login", flash: "This link has expired or was already used.") unless session
 #     set_session_cookie(session)
 #     redirect(session[:redirect_to] || "/")
 #   end

@@ -180,10 +180,19 @@ module Monk
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         status, headers, body = dispatch(env)
         log_request(env, status, start)
+        headers = headers.merge(Context::CONTENT_TYPE => Context::TEXT_CONTENT_TYPE) if untyped_text?(headers, body)
         [status, SECURITY_HEADERS.merge(headers), body]
       end
 
       private
+
+      # A route returning a plain String (`get("/hello") { "Hello" }`,
+      # `halt(401, "Expired.")`) set no content-type: without one a browser
+      # guesses, and nosniff stops it guessing. render, json and the asset
+      # and storage responses set their own; an empty body needs none.
+      def untyped_text?(headers, body)
+        !headers.key?(Context::CONTENT_TYPE) && body.is_a?(Array) && body.first.is_a?(String) && !body.first.empty?
+      end
 
       def up(env)
         unless UP_METHODS.include?(env["REQUEST_METHOD"])

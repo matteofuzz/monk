@@ -36,7 +36,9 @@ class App
   end
 
   get("/auth/callback/:token") do # the link in the email
-    session = Monk::Auth.redeem(params[:token]) || halt(401, "This link has expired or was already used.")
+    session = Monk::Auth.redeem(params[:token])
+    # Back to the login page, where a new link or code can be asked for.
+    redirect("/login", flash: "This link has expired or was already used.") unless session
     set_session_cookie(session)
     redirect(session[:redirect_to] || "/")
   end

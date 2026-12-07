@@ -22,6 +22,8 @@ module Monk
     # for every template rendered, partials included.
     CONTENT_TYPE = "content-type".freeze
     HTML_CONTENT_TYPE = "text/html; charset=utf-8".freeze
+    # A route's String body sent without one (Base#untyped_text?).
+    TEXT_CONTENT_TYPE = "text/plain; charset=utf-8".freeze
 
     # The one-time message #redirect leaves for the next page (#flash).
     # A minute is plenty for the redirect it rides on.
