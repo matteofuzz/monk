@@ -11,13 +11,13 @@ module Monk
       class Model < Monk::Persistence::Model
         # Maps a `where` comparison-operator key to its SQL operator.
         # Deliberately a small, closed set -- not a general expression DSL.
-        COMPARISON_OPERATORS = {
+        COMPARISON_OPERATORS = Ractor.make_shareable({
           gt: ">",
           gte: ">=",
           lt: "<",
           lte: "<=",
           ne: "<>",
-        }.freeze
+        })
 
         # An Array condition's values as one array parameter (#in_clause).
         # The Integer one, for a list of ids, writes each number straight
