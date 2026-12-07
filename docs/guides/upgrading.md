@@ -14,6 +14,20 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.33
+
+In the `Gemfile`, `gem "monkrb", "~> 0.33", require: "monk"`, then
+`bundle update monkrb`. Nothing else for an app that doesn't call an LLM.
+
+### Adding llm to an app made before 0.33
+
+`monk add llm` writes `config/llm.rb`, but an older `config/load.rb`
+doesn't load it: add `llm` to its list, after `mail`:
+
+```ruby
+%w[persistence redis auth mail llm jobs websocket live presence storage pwa push].each do |name|
+```
+
 ## 0.32.3
 
 `bundle update monkrb`. Nothing else.

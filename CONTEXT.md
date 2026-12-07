@@ -101,7 +101,7 @@ The job process supervisor's once-a-tick step that handles each recurring task's
 _Avoid_: Cron, dispatcher, stager (that moves due scheduled jobs)
 
 **Monk module**:
-A part of Monk an app adds with `monk add`: `postgres`, `redis`, `mail`, `auth`, `jobs`, `websocket`, `live`, `presence`, `storage`, `pwa`, `push`, `deploy`. In an app it is a config file, `config/<module>.rb` (`config/persistence.rb` for postgres; `compose.yaml` for deploy), which `config/load.rb` requires when it exists, plus the files and lines its Generator wrote. Not a Ruby `Module`: when the two could be confused, say "Monk module".
+A part of Monk an app adds with `monk add`: `postgres`, `redis`, `mail`, `llm`, `auth`, `jobs`, `websocket`, `live`, `presence`, `storage`, `pwa`, `push`, `deploy`. In an app it is a config file, `config/<module>.rb` (`config/persistence.rb` for postgres; `compose.yaml` for deploy), which `config/load.rb` requires when it exists, plus the files and lines its Generator wrote. Not a Ruby `Module`: when the two could be confused, say "Monk module".
 _Avoid_: Feature, plugin, flag (`monk new` had flags before ADR 0017)
 
 **Generator**:
@@ -115,6 +115,10 @@ _Avoid_: Sample, snippet, demo
 **Transport**:
 What carries a broadcast between `bin/server`, `bin/jobs` and `bin/websocket_server`, which are always separate processes: Postgres `LISTEN`/`NOTIFY` (`PgFanout`) or Redis (`RedisFanout`), chosen once per app in `config/websocket.rb`. Live has none of its own: it uses websocket's.
 _Avoid_: Fanout (the object that uses a transport), backend, adapter
+
+**LLM account** (account):
+One provider account of `Monk::Llm`, from a URL whose scheme names the wire format it speaks (`anthropic://`, `openai://` for any OpenAI-compatible API, `fake://` in development and test), with its key, host and default model. An app names its accounts (`default`, `fast`) and each call picks one.
+_Avoid_: Provider (one company can speak both formats), client, connection
 
 **Storage**:
 `Monk::Storage`: an opt-in module (`require "monk/storage"`) that stores the files users send as bytes under a key, in an S3-compatible bucket or, in development and test, on the local disk (the file backend). One `STORAGE_URL` picks the backend. It keeps no record of a file: filename, owner and size live in the app's own table.

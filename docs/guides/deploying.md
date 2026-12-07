@@ -25,6 +25,7 @@ modules it adds.
 | `postgres` | one-off `bin/setup_db` on each deploy (applies migrations) | Postgres | `DB_*` | `pg` |
 | `redis` | — | Redis | `REDIS_URL` | `redis` |
 | `mail` | — | outbound SMTP to a relay (see [`mail.md`](mail.md)) | `MAIL_URL`, `MAIL_FROM` | `net-smtp` |
+| `llm` | — | outbound HTTPS to the LLM provider, or a local server such as Ollama (see [`llm.md`](llm.md)) | `LLM_URL` | — |
 | `auth` | — | — | `AUTH_SECRET`, `PUBLIC_URL` | — |
 | `jobs` | `bin/jobs` **required** (below) | Postgres | `JOBS_WORKERS`, `JOBS_QUEUES` | — |
 | `websocket` | `bin/websocket_server` **required** | its transport: Postgres (`LISTEN`/`NOTIFY`) or Redis | `WS_ALLOWED_ORIGINS` (origins besides `PUBLIC_URL`), `WS_PROCESSES` (1) | — |

@@ -210,8 +210,9 @@ gets its own design doc and plan when work on it starts.
    could be lost around a resync that ran before a subscribe was
    acknowledged, or to a topic a resync brought.
 
-12. **0.33: Calling LLMs, `Monk::Llm`.** Planned (2026-12-07,
-   `docs/plan-llm-mcp.md`). The app calls a model with its own key, to
+12. **0.33: Calling LLMs, `Monk::Llm`.** Built (2026-12-07,
+   `docs/plan-llm-mcp.md`). Left: real calls to Anthropic, OpenAI and
+   a local Ollama, from a job. The app calls a model with its own key, to
    translate, summarize or classify: one `Monk::Llm.chat`, accounts by
    URL (`anthropic://`, `openai://` for any OpenAI-compatible provider,
    `fake://` for tests), plain `Net::HTTP` because the existing gems

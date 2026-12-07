@@ -1,6 +1,7 @@
 # Plan: LLM calls and an MCP endpoint (`Monk::Llm`, `Monk::Mcp`)
 
-Status: planned 2026-12-07. Two small opt-in modules, two releases,
+Status: planned 2026-12-07. Part a built 2026-12-07 on
+`main_dev/v_0_33` (left: its "Done when"); part b not started. Two small opt-in modules, two releases,
 both before Ruby 4.1 support (roadmap 14): `Monk::Llm` in 0.33.0,
 `Monk::Mcp` in 0.34.0. Kept stupid simple: only the two basic cases.
 
@@ -44,10 +45,12 @@ reply.raw     # the provider's JSON
   retries with Jobs' backoff.
 - **Where to call it**: in a job for anything slow; in the request only
   for very short calls. A guide pattern, not code.
-- Files: `lib/monk/llm.rb`, `llm/url.rb`, `llm/anthropic.rb`,
-  `llm/openai.rb`, `llm/fake.rb`. Target: about 250 lines.
-- `monk add llm`: `config/llm.rb`, `LLM_URL=fake://` in the env example,
-  one commented example job, its test.
+- Files: `lib/monk/llm.rb`, `llm/url.rb`, `llm/formats.rb` (both formats
+  and the fake), `llm/account.rb`, `llm/errors.rb`. Built: 399 lines.
+- `monk add llm`: `config/llm.rb` (an unset `LLM_URL` is `fake://` in
+  development and test), `LLM_URL` commented in the env example, one
+  commented example route (`llm-translate`; the guide shows the job),
+  its test.
 
 **Tests**: a local fake HTTP server speaking both formats: text, usage,
 each error class, a timeout. Calls made from a worker Ractor. URL
