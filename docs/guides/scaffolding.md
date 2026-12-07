@@ -35,6 +35,7 @@ modules it needs, first:
 | `postgres` | Postgres persistence and migrations ([`persistence.md`](persistence.md), [`migrations.md`](migrations.md)) | — |
 | `redis` | the app's Redis: a cache, rate limits, or WebSocket's transport | — |
 | `mail` | email over SMTP; printed to the console in development ([`mail.md`](mail.md)) | — |
+| `llm` | calling an LLM with the app's key; `fake://` in development and test ([`llm.md`](llm.md)) | — |
 | `auth` | passwordless login by email link or code ([`auth.md`](auth.md)) | `postgres`, `mail` |
 | `jobs` | background jobs on Postgres, run by `bin/jobs` ([`jobs.md`](jobs.md)) | `postgres` |
 | `websocket` | the WebSocket server process ([`websocket.md`](websocket.md)) | `postgres` or `redis` |
@@ -113,6 +114,9 @@ out where that code goes (below). **A test** in `test/` proves the wiring:
   `live-rule` example), the `live-broadcast` example, the demo; a test that
   an update reaches a subscribed socket. The layout's `<%= monk_head %>`
   loads the browser client, which Monk serves from the gem.
+- **llm:** `config/llm.rb` (`LLM_URL`, unset in development and test:
+  `fake://`, whose answer is the prompt), and the `llm-translate` example
+  in `app/routes/llm.rb`, driven with `curl`; a test that calls `fake://`.
 - **storage:** `config/storage.rb` (`STORAGE_URL`, unset in development
   and test: files under `storage/<env>`, ignored by git), and the
   `storage-upload`, `storage-confirm` and `storage-download` examples in
@@ -165,7 +169,7 @@ config.ru              # require_relative "config/load"; require_relative "app/a
 config/
   settings.rb          # the app's settings; loads .env
   load.rb              # every module's config that exists, then app/ by role
-  persistence.rb redis.rb auth.rb ... storage.rb pwa.rb push.rb   # one per module added
+  persistence.rb redis.rb auth.rb ... llm.rb ... pwa.rb push.rb   # one per module added
   recurring.rb         # with jobs: the recurring jobs
 app/
   app.rb               # class App < Monk::Base, its base routes; loads app/routes/*.rb
@@ -182,7 +186,7 @@ SETUP.md  AGENTS.md  CLAUDE.md
 
 `config.ru` is the same for every app. `config/load.rb` is too: it
 requires `config/settings`, then each module's config that exists, in a
-fixed order (`persistence redis auth mail jobs websocket live presence storage pwa push`),
+fixed order (`persistence redis auth mail llm jobs websocket live presence storage pwa push`),
 then loads `app/`. It never boots the app; `config.ru`'s `Monk.boot(App)`
 does. `bin/jobs`, `bin/console` and the test helper require `config/load`
 too, so they see the same configs, models, mailers and jobs as

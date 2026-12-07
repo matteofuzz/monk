@@ -56,6 +56,7 @@ Redis, placeholder values).
 | Cookies | not `Secure`, so plain http works | `Secure` | `Secure` |
 | Logging | `log/development.log`, and each request echoed to stdout | `log/test.log` | `log/staging.log` or `log/production.log` |
 | Mail without `MAIL_URL` | printed to stdout | raises (`.env.test` sets `log://`) | raises |
+| LLM without `LLM_URL` | `fake://`: the answer is the prompt | `fake://` | raises; `fake://` is refused |
 | Magic link without `deliver:` | printed, with a QR code | raises | raises |
 | Storage URL and secret | defaults (`file://storage/<env>`) | defaults | required; an `http://` endpoint is refused |
 | `REDIS_URL` | defaults to localhost | defaults to localhost | required |

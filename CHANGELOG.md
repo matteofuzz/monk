@@ -4,6 +4,27 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
+## 0.33.0 - 2026-12-07
+
+An app can call an LLM with its own key: `Monk::Llm`. Existing apps:
+change the `Gemfile`; to add it, one line in `config/load.rb`
+([`upgrading.md`](docs/guides/upgrading.md#033)).
+
+### Added
+
+- **`Monk::Llm`** (`require "monk/llm"`, `docs/guides/llm.md`, ADR
+  0023): `Monk::Llm.chat(prompt:, system:)` returns the answer's text,
+  its token usage, why it stopped and the provider's JSON. Accounts are
+  URLs (`LLM_URL`): `anthropic://`, `openai://` for any OpenAI-compatible
+  API (Ollama and other local servers with `tls=false`), and `fake://`,
+  whose answer is the prompt, in development and test. Plain `Net::HTTP`,
+  so it runs in routes and jobs: the LLM gems can't run in a worker
+  Ractor. `Monk::Llm::BadRequest` for refusals retrying can't fix,
+  `Monk::Llm::Error` for the rest.
+- **`monk add llm`**: `config/llm.rb`, the `llm-translate` example route,
+  a test on `fake://`, and the SETUP.md, AGENTS.md and production env
+  sections.
+
 ## 0.32.3 - 2026-12-07
 
 Four constants a worker Ractor reads are now shareable. Existing apps:
