@@ -4,7 +4,27 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
-## 0.32.0 - unreleased
+## 0.32.1 - 2026-12-07
+
+A patch is no longer undone by the resync it races. Existing apps:
+nothing to change; appended items should have an `id`
+([`upgrading.md`](docs/guides/upgrading.md#0321)).
+
+### Fixed
+
+- **A patch that arrived during a resync's fetch could be undone by it.**
+  The response, rendered before the patch's change, was morphed over it,
+  and nothing resynced again: since 0.29 this could happen on any page
+  load. The ops received during the fetch are now applied again after the
+  morph. `append` and `prepend` morph an element whose `id` is already a
+  child of the target in place instead of adding it twice, so give
+  appended items an `id`.
+- **The upgrading guide missed a step for apps with pwa.** The 0.29 and
+  0.31 sections now say to replace the pwa sections of `AGENTS.md` and
+  `SETUP.md` with this Monk's: since 0.31 they say where
+  `monk_open_in_browser` goes, and `monk add` never rewrites them.
+
+## 0.32.0 - 2026-12-01
 
 An app can ask Live to refetch its page: search as you type. Existing
 apps: nothing to change ([`upgrading.md`](docs/guides/upgrading.md#032)).
