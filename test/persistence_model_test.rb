@@ -19,7 +19,7 @@ class PersistenceModelTest < Minitest::Test
       drop_table_if_exists(conn, "widgets")
       conn.exec(
         "CREATE TABLE widgets (id SERIAL PRIMARY KEY, name TEXT NOT NULL, quantity INTEGER NOT NULL DEFAULT 0, " \
-        "claimed_by TEXT)",
+        "claimed_by TEXT, seen_at TIMESTAMPTZ)",
       )
     end
   end
@@ -262,6 +262,32 @@ class PersistenceModelTest < Minitest::Test
     assert_equal 20, updated[:quantity]
     assert_equal "bolt", updated[:name]
     assert_equal created[:id], updated[:id]
+  end
+
+  # Parameters go to Postgres as text. A Time sent through Time#to_s
+  # lost its fraction of a second, so a stored time was cut to the whole
+  # second; Monk encodes a Time with its microseconds instead.
+  AT = Time.at(1_765_100_000, 123_456, :usec)
+
+  def test_a_time_keeps_its_microseconds_on_create_and_update
+    row = Widget.create(name: "bolt", seen_at: AT)
+
+    assert_equal AT, row[:seen_at]
+    later = Time.at(1_765_100_000, 123_457, :usec)
+    assert_equal later, Widget.update(row[:id], seen_at: later)[:seen_at]
+  end
+
+  def test_a_time_compares_to_the_microsecond_in_where
+    Widget.create(name: "first", seen_at: AT)
+    Widget.create(name: "second", seen_at: Time.at(1_765_100_000, 123_957, :usec))
+
+    assert_equal(["second"], Widget.where(seen_at: { gt: AT }).map { |row| row[:name] })
+  end
+
+  def test_a_time_keeps_its_microseconds_in_a_raw_query
+    value = Monk::Persistence::Pg.checkout(DB_NAME) { |conn| conn.exec_params("SELECT $1::timestamptz AS t", [AT]) }
+
+    assert_equal AT, value.first["t"]
   end
 
   def test_update_returns_nil_when_the_id_does_not_exist

@@ -35,6 +35,14 @@ module Monk
           .tap { |types| %w[json jsonb].each { |name| types.register_type(0, name, nil, JsonDecoder) } },
       )
 
+      # How parameters are sent: as text, every class through #to_s as pg
+      # does by default, except Time, whose #to_s drops the fraction of a
+      # second. Encoded with its microseconds (and offset) instead, so
+      # Model.create(at: Time.now) stores the time it was given.
+      def self.query_types
+        PG::TypeMapByClass.new.tap { |types| types[Time] = PG::TextEncoder::TimestampWithTimeZone.new }
+      end
+
       # Without a connect_timeout, libpq waits indefinitely for a host that
       # doesn't answer -- and #checkout's revive does so holding the
       # Ractor's slot. The same 5 s as Registry's checkout timeout. An
@@ -132,6 +140,7 @@ module Monk
         def connect(**)
           conn = PG.connect(connect_timeout: DEFAULT_CONNECT_TIMEOUT, **)
           conn.type_map_for_results = PG::BasicTypeMapForResults.new(conn, registry: RESULT_TYPES)
+          conn.type_map_for_queries = Pg.query_types
           conn
         end
 
