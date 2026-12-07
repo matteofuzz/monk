@@ -10,7 +10,7 @@ class GeneratorsCombinationsTest < Minitest::Test
   include PersistenceTestHelpers
   include RedisTestHelpers
 
-  MODULES = %i[postgres redis mail llm auth jobs websocket live storage pwa push deploy].freeze
+  MODULES = %i[postgres redis mail llm auth mcp jobs websocket live storage pwa push deploy].freeze
   # websocket and live need a transport; Postgres, so a pair adds it.
   OPTIONS = { transport: "postgres" }.freeze
   # The sets where one module's code changes when another is there

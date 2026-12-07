@@ -1,0 +1,11 @@
+<%# Connect an agent (monk add mcp): GET shows the button, POST the new
+    token, once. Restyle freely. %>
+<h1>Connect an agent</h1>
+<% if @token %>
+  <p>Run this once in a terminal, then ask Claude Code to use the tools. The token is shown only now: keep it secret, it acts as you.</p>
+  <pre><code>claude mcp add --transport http -s user {{app}} <%= @url %> --header "Authorization: Bearer <%= @token %>"</code></pre>
+<% else %>
+  <p>An agent such as Claude Code can use this app's tools as you, with a token of its own.</p>
+  <form method="post" action="/mcp/connect"><%= csrf_field %><button>Get a token</button></form>
+<% end %>
+<form method="post" action="/mcp/disconnect"><%= csrf_field %><button>Disconnect every agent (and log out)</button></form>
