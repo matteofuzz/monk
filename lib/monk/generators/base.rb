@@ -6,7 +6,7 @@ Monk::Generator.define(:base) do
   copy "Gemfile", "config.ru", "config/settings.rb", "config/load.rb", "app/app.rb", ".ruby-version",
     ".gitignore", ".dockerignore", "Dockerfile", "public/css/app.css", "public/js/app.js", "Rakefile",
     "CLAUDE.md", role: :wiring
-  copy "bin/server", role: :wiring, executable: true
+  copy "bin/server", "bin/check", role: :wiring, executable: true
   copy "app/views/layouts/app.erb", "app/views/index.erb", role: :view
   # Every role directory, empty, so the tree shows where each kind of code
   # goes (docs/adr/0015), and app/routes/ for the routes modules add.

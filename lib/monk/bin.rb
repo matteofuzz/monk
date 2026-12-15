@@ -27,6 +27,18 @@ module Monk
       "RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO" => "0.9",
     }.freeze
 
+    # bin/check's first step, in the app's directory: load the app and boot
+    # it, as config.ru does. An error ends it the way the bin/ scripts end.
+    CHECK_BOOT = <<~RUBY.freeze
+      require "bundler/setup"
+      require "monk/bin"
+      Monk::Bin.run("bin/check") do
+        require File.expand_path("config/load")
+        require File.expand_path("app/app")
+        Monk.boot(App)
+      end
+    RUBY
+
     class << self
       # Ruby reads settings like these only when it boots, so a script
       # that needs them starts itself again, once, with the ones the
@@ -68,6 +80,33 @@ module Monk
         exit supervise(pids)
       end
 
+      # bin/check: whether the app is done. It boots, its test database is
+      # migrated (it's disposable) and the development one's pending
+      # migrations are listed, its tests pass. Each step in its own
+      # process, as a developer runs it, so a service that's down says so
+      # as the bin/ scripts do; the first step that fails ends the check.
+      # Returns the exit status: 0 only if every step passed.
+      def check(root)
+        steps = [["boot", [RbConfig.ruby, *warning_flags, "-e", CHECK_BOOT]]]
+        if File.exist?(File.join(root, "bin/migrate"))
+          steps << ["test database", [test_env(root), RbConfig.ruby, *warning_flags, "bin/migrate"]]
+          steps << ["development database", [RbConfig.ruby, *warning_flags, "bin/migrate", "status"]]
+        end
+        steps << ["tests", %w[bundle exec rake test]]
+
+        steps.each do |name, command|
+          $stdout.puts "bin/check: #{name}"
+          $stdout.flush
+          _, status = Process.wait2(Process.spawn(*command, chdir: root))
+          next if status.success?
+
+          $stderr.puts "bin/check: failed at #{name}" # rubocop:disable Style/StderrPuts
+          return status.exitstatus || 1
+        end
+        $stdout.puts "bin/check: done"
+        0
+      end
+
       def run(script)
         yield
       rescue StandardError => e
@@ -94,6 +133,18 @@ module Monk
       end
 
       private
+
+      # .env.test's values, for a variable the environment doesn't set:
+      # what test/test_helper.rb loads, so the test database is migrated.
+      def test_env(root)
+        path = File.join(root, ".env.test")
+        return {} unless File.exist?(path)
+
+        File.readlines(path, chomp: true).filter_map do |line|
+          name, value = line.match(/\A\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)\z/)&.captures
+          [name, value.delete_prefix('"').delete_suffix('"')] if name && !ENV.key?(name)
+        end.to_h.merge("MONK_ENV" => ENV.fetch("MONK_ENV", "test"))
+      end
 
       # The warning level this Ruby runs at, as flags for another: a script
       # started with -W0 stays quiet when it starts again.

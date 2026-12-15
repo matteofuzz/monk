@@ -5,7 +5,9 @@ A Monk app (Ruby, Ractor-based). Read this before changing code.
 ## Commands
 
 - `bin/server`: the app on :9292.
-- `bundle exec rake test`: all tests. Run them after every change.
+- `bin/check`: the app boots, the test database is migrated, all tests
+  pass. Run it after every change: done means it exits 0.
+- `bundle exec rake test`: the tests alone.
 - `monk add --list --json`: the modules available, and which are installed.
 - `monk add <module> --json`: add a module. Never wire one by hand in
   `config/load.rb`: it loads every module's config already.
