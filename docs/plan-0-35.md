@@ -42,19 +42,34 @@ and pass on Ruby's message. Only `StateRactor#update` says what to do.
 
 **Change.** One helper, `Monk::Shareability.explain(error)`, used by
 every one of these. It appends a "Fix:" line for the causes Ruby
-reports, worded with the code to write:
+reports at boot, worded with the code to write:
 - the block's `self` isn't shareable (written at the top level of a
   file, or in a method): define it in the class or module body;
 - it captures a local variable holding something mutable: make the
   value a frozen constant, or build it inside the block;
-- it reads a constant that isn't shareable: `Ractor.make_shareable` the
-  constant where it's defined.
+- it captures a local variable assigned again later: don't reassign it,
+  or use a constant.
 
-A cause it doesn't recognize keeps today's message. The `AGENTS.md`
-rules section points to the same three fixes.
+A cause it doesn't recognize keeps today's message.
 
-**Step 0 for this item**: get Ruby 4.0's and 4.1's exact messages for
-each cause, from a script, and match on them. Not from memory.
+**A constant that isn't shareable** (`LIST = []` read in a route) passes
+`make_shareable`: it fails only in the worker, on the request that reads
+it. That error gets its Fix line where it's logged with the 500:
+`Ractor.make_shareable` the constant where it's defined (a `.freeze`
+alone leaves the strings inside mutable). No new boot check (decided
+2026-12-15).
+
+The `AGENTS.md` rules section points to the same four fixes.
+
+**Step 0, done (2026-12-15)**: the messages, from a script, identical on
+Ruby 4.0.10 and 4.1.0-preview2:
+
+| Cause | When | Ruby's message |
+|---|---|---|
+| `self` | boot | `Proc's self is not shareable: #<Proc...>` |
+| mutable local | boot | `cannot make a shareable Proc because it can refer unshareable object [] from variable 'list'` |
+| reassigned local | boot | `cannot make a shareable Proc because the outer variable 'x' may be reassigned.` |
+| constant | request | `can not access non-shareable objects in constant C::LIST by non-main ractor.` (4.1: `... of a class/module created by another Ractor.`) |
 
 Then a pass over the other errors raised at boot (settings, templates,
 modules' `configure`): each says what to set or change. Most already do;
