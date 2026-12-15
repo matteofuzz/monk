@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+require "bundler/setup"
+# Whether this app is done: it boots, its test database is migrated, its
+# tests pass. Exits 0 only then. Run it after every change.
+require "monk/bin"
+
+exit Monk::Bin.check(File.expand_path("..", __dir__))

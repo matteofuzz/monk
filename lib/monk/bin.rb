@@ -27,6 +27,18 @@ module Monk
       "RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO" => "0.9",
     }.freeze
 
+    # bin/check's first step, in the app's directory: load the app and boot
+    # it, as config.ru does. An error ends it the way the bin/ scripts end.
+    CHECK_BOOT = <<~RUBY.freeze
+      require "bundler/setup"
+      require "monk/bin"
+      Monk::Bin.run("bin/check") do
+        require File.expand_path("config/load")
+        require File.expand_path("app/app")
+        Monk.boot(App)
+      end
+    RUBY
+
     class << self
       # Ruby reads settings like these only when it boots, so a script
       # that needs them starts itself again, once, with the ones the
@@ -68,6 +80,71 @@ module Monk
         exit supervise(pids)
       end
 
+      # bin/check: whether the app is done. It boots, its test database is
+      # migrated (it's disposable) and the development one's pending
+      # migrations are listed, its tests pass. Each step in its own
+      # process, as a developer runs it, so a service that's down says so
+      # as the bin/ scripts do; the first step that fails ends the check.
+      # Returns the exit status: 0 only if every step passed.
+      def check(root)
+        steps = [["boot", [RbConfig.ruby, *warning_flags, "-e", CHECK_BOOT]]]
+        if File.exist?(File.join(root, "bin/migrate"))
+          steps << ["test database", [test_env(root), RbConfig.ruby, *warning_flags, "bin/migrate"]]
+          steps << ["development database", [RbConfig.ruby, *warning_flags, "bin/migrate", "status"]]
+        end
+        steps << ["tests", %w[bundle exec rake test]]
+
+        steps.each do |name, command|
+          $stdout.puts "bin/check: #{name}"
+          $stdout.flush
+          _, status = Process.wait2(Process.spawn(*command, chdir: root))
+          next if status.success?
+
+          $stderr.puts "bin/check: failed at #{name}" # rubocop:disable Style/StderrPuts
+          return status.exitstatus || 1
+        end
+        $stdout.puts "bin/check: done"
+        0
+      end
+
+      # bin/server in development: runs `command` (kino) and starts it
+      # again whenever a file under the watched directories, or one of the
+      # watched files, changes, is added or removed. Polled, no gem: an
+      # app's files are few. A command that ends on its own (a boot error)
+      # is started again at the next change. INT or TERM stop it and
+      # return 0.
+      def reload(root, command, watch: %w[app config .env], interval: 0.5, out: $stdout)
+        stopping = false
+        pid = nil
+        %w[INT TERM].each do |name|
+          trap(name) do
+            stopping = true
+            terminate(pid) if pid
+          end
+        end
+
+        until stopping
+          seen = watched(root, watch)
+          pid = Process.spawn(*command, chdir: root, pgroup: true)
+          changed = false
+          until stopping || changed
+            sleep interval
+            if pid && Process.wait(pid, Process::WNOHANG)
+              pid = nil
+              say(out, "bin/server: stopped; waiting for a change to start it again") unless stopping
+            end
+            changed = watched(root, watch) != seen
+          end
+          next unless pid
+
+          stop(pid)
+          pid = nil
+          say(out, "bin/server: a file changed, restarting") unless stopping
+        end
+        stop(pid) if pid
+        0
+      end
+
       def run(script)
         yield
       rescue StandardError => e
@@ -94,6 +171,18 @@ module Monk
       end
 
       private
+
+      # .env.test's values, for a variable the environment doesn't set:
+      # what test/test_helper.rb loads, so the test database is migrated.
+      def test_env(root)
+        path = File.join(root, ".env.test")
+        return {} unless File.exist?(path)
+
+        File.readlines(path, chomp: true).filter_map do |line|
+          name, value = line.match(/\A\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)\z/)&.captures
+          [name, value.delete_prefix('"').delete_suffix('"')] if name && !ENV.key?(name)
+        end.to_h.merge("MONK_ENV" => ENV.fetch("MONK_ENV", "test"))
+      end
 
       # The warning level this Ruby runs at, as flags for another: a script
       # started with -W0 stays quiet when it starts again.
@@ -126,6 +215,34 @@ module Monk
           stop.call
         end
         status
+      end
+
+      # A line now, not when the buffer fills: stdout may be a pipe.
+      def say(out, line)
+        out.puts line
+        out.flush
+      end
+
+      # Every watched file's modification time: a change, an added file or
+      # a removed one changes the Hash.
+      def watched(root, watch)
+        watch.flat_map { |entry| [entry, *Dir.glob("#{entry}/**/*", base: root)] }
+             .filter_map { |path| [path, File.mtime(File.join(root, path))] if File.file?(File.join(root, path)) }
+             .to_h
+      rescue Errno::ENOENT # removed while listing it: list again
+        retry
+      end
+
+      # TERM, and KILL if it hasn't ended within `grace` seconds.
+      def stop(pid, grace: 5)
+        terminate(pid)
+        (grace * 10).times do
+          return if Process.wait(pid, Process::WNOHANG)
+
+          sleep 0.1
+        end
+        Process.kill("KILL", pid)
+        Process.wait(pid)
       end
 
       def terminate(pid)

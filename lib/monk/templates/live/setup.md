@@ -17,7 +17,7 @@ remove it, delete `app/routes/demo_live.rb`, `app/views/demo/`, and the
 
 `LIVE_WS_URL` defaults to a `/ws` path under `PUBLIC_URL`, with `wss://`
 for an `https://` origin: the proxy in front routes `/ws` to
-`bin/websocket_server` (docs/guides/deploying.md in the monk repo).
+`bin/websocket_server` (Monk's guide `docs/guides/deploying.md`).
 
 ### Check it works
 

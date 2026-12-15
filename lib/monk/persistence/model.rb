@@ -1,3 +1,5 @@
+require_relative "../shareability"
+
 module Monk
   module Persistence
     # Backend-agnostic base for persistence models: tracks subclasses and
@@ -32,7 +34,8 @@ module Monk
             subclass.db_name = Ractor.make_shareable(subclass.db_name)
             subclass.table_name = Ractor.make_shareable(subclass.table_name)
           rescue Ractor::Error => e
-            raise Monk::UnshareableModelError, "#{subclass} is not Ractor-shareable: #{e.message}"
+            raise Monk::UnshareableModelError,
+              Monk::Shareability.explain("#{subclass} is not Ractor-shareable: #{e.message}")
           end
         end
       end

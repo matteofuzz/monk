@@ -3,7 +3,7 @@ require "monk/mail"
 
 # Sends email with Monk::Mail.deliver(to:, subject:, text:, html:): the
 # app's mailers (app/mailers/) and, with auth, its magic links. See
-# docs/guides/mail.md in the monk repo. Loaded by config/load.rb, never by
+# Monk's docs/guides/mail.md. Loaded by config/load.rb, never by
 # config/auth.rb: bin/websocket_server loads that, and never sends mail.
 Monk::Settings.configure do
   # Where mail goes. Unset in development means log:// (printed to the

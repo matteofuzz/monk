@@ -27,7 +27,7 @@
 # # head, check the first bytes, copy, then delete: if a step fails, the
 # # tmp/ file stays and the bucket's lifecycle rule expires it. A real app
 # # also checks who uploaded it, and saves a record (key, filename, type,
-# # size) in its own table: docs/guides/storage.md in the monk repo.
+# # size) in its own table: Monk's docs/guides/storage.md.
 # #   curl -X POST http://localhost:9292/uploads/confirm -H "content-type: application/json" \
 # #     -d '{"key": "tmp/<key>"}'
 # class App

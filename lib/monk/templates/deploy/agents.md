@@ -9,8 +9,8 @@ to `ws:9293`, the rest to `web:9292`), `.env.production.example`,
 **On the host:** `bin/deploy_env` (writes `.env.production`, fills in
 empty secrets), `docker compose build`, `docker compose up -d --wait
 postgres`, `docker compose run --rm web bin/setup_db`, `docker compose up
--d`. Step by step on Hetzner with Brevo: `docs/guides/deploy-hetzner.md`
-in the monk repo.
+-d`. Step by step on Hetzner with Brevo: Monk's guide
+`docs/guides/deploy-hetzner.md`.
 
 **Pitfalls:**
 - Never commit `.env.production`, never put a secret in the example, and

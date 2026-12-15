@@ -17,7 +17,7 @@ platform's env. `bin/server` warns when it listens beyond this machine
 (`--bind 0.0.0.0`) with `MONK_ENV` unset.
 
 To deploy on one host with Docker Compose: `monk add deploy`. Other
-platforms: `docs/guides/deploying.md` in the monk repo.
+platforms: Monk's guide `docs/guides/deploying.md`.
 
 ## Check it works
 

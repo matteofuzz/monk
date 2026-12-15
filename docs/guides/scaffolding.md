@@ -18,7 +18,10 @@ monk add --list                      # the modules, and which are installed
 ## `monk new`
 
 `monk new NAME` creates `NAME/` (it refuses a directory that exists) with
-the bare app: `app/app.rb` and its views, `config/`, `bin/server`,
+the bare app: `app/app.rb` and its views, `config/`, `bin/server` (in
+development it restarts itself when a file under `app/` or `config/`, or
+`.env`, changes; `--no-reload` turns that off), `bin/check` (the app
+boots, the test database is migrated, the tests pass: exit 0 only then),
 `public/`, a `Dockerfile`, the test setup (`Rakefile`,
 `test/test_helper.rb`, `test/app_test.rb`), `SETUP.md`, and an
 `AGENTS.md` imported by a `CLAUDE.md`. `--with a,b` adds modules in the
@@ -79,7 +82,7 @@ needs.
 Each module writes three kinds of code. **Wiring** runs as soon as it's
 added. **Examples** are the code an app writes to use the module, commented
 out where that code goes (below). **A test** in `test/` proves the wiring:
-`bundle exec rake test` runs it.
+`bin/check` runs it, after booting the app.
 
 - **postgres:** `config/persistence.rb` (the `:primary` connection, from
   `DB_*`, with database names taken from the app's directory),

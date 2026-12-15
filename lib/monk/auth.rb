@@ -7,6 +7,7 @@ require "digest/sha2"
 require "openssl"
 
 require_relative "freeze_hooks"
+require_relative "shareability"
 require_relative "auth/errors"
 require_relative "auth/login_token"
 require_relative "auth/session"
@@ -109,15 +110,7 @@ module Monk
       # regardless of its ivars, so freezing the module itself would do
       # nothing.
       def freeze_registry!
-        begin
-          @config = Ractor.make_shareable(@config)
-        rescue ArgumentError, Ractor::IsolationError => e
-          raise Monk::UnshareableBlockError,
-            "Monk::Auth.configure(deliver:) is not Ractor-shareable: #{e.message} " \
-            "(build it where self is shareable, e.g. as a module constant at class/module-body " \
-            "scope -- self at a script's top level, e.g. config/auth.rb itself, is not shareable, " \
-            "same constraint as Monk::Live.authorize blocks)"
-        end
+        @config = Monk::Shareability.shareable!(@config, "Monk::Auth.configure(deliver:)")
         freeze_rqrcode!
       end
 

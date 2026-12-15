@@ -5,11 +5,12 @@ cd "$(dirname "$0")/.."
 # Bound beyond this machine (the Dockerfile's --bind 0.0.0.0) with MONK_ENV
 # unset: almost certainly deployed, and running as development. A warning,
 # not an error, so a container run locally on purpose still starts.
-bind="" previous=""
+bind="" previous="" reload=1 args=()
 for arg in "$@"; do
   case "$previous" in -b | --bind) bind="$arg" ;; esac
   case "$arg" in --bind=*) bind="${arg#--bind=}" ;; esac
   previous="$arg"
+  if [[ "$arg" == "--no-reload" ]]; then reload=0; else args+=("$arg"); fi
 done
 case "$bind" in
   "" | 127.* | localhost | ::1) ;;
@@ -22,4 +23,14 @@ case "$bind" in
     ;;
 esac
 
-exec bundle exec kino -p "${PORT:-9292}" "$@" config.ru
+# In development, a change under app/ or config/, or to .env, restarts
+# the server (Monk::Bin.reload); --no-reload turns that off.
+env="${MONK_ENV:-}"
+if [[ -z "$env" && -f .env ]]; then env="$(sed -n 's/^MONK_ENV=//p' .env | tail -1)"; fi
+if [[ "$reload" == 1 && ( -z "$env" || "$env" == "development" ) ]]; then
+  exec bundle exec ruby -e 'require "monk/bin"
+    exit Monk::Bin.reload(Dir.pwd, [RbConfig.ruby, Gem.bin_path("kino", "kino"), *ARGV])' \
+    -- -p "${PORT:-9292}" ${args[@]+"${args[@]}"} config.ru
+fi
+
+exec bundle exec kino -p "${PORT:-9292}" ${args[@]+"${args[@]}"} config.ru

@@ -17,11 +17,12 @@ gem install monkrb
 
 monk new my_app && cd my_app
 bundle install
-bin/server           # -> http://localhost:9292/hello
+bin/server           # -> http://localhost:9292/hello, restarts itself on a change
+bin/check            # boots the app, migrates the test database, runs the tests
 monk add --list      # the modules you can add: postgres, auth, jobs, live...
 ```
 
-`monk new` scaffolds the app's own `Gemfile` with `gem "monkrb", "~> 0.33", require: "monk"`.
+`monk new` scaffolds the app's own `Gemfile` with `gem "monkrb", "~> 0.35", require: "monk"`.
 
 `monk new` writes a working app: an HTML home page, a `/hello` route and a `/api/hello` JSON route, `public/`, its tests, a `SETUP.md`, and an `AGENTS.md` for coding agents. The app's own code goes under `app/`: `app/app.rb` and `app/routes/` for routes, `app/views/`, and one directory per role (`models/`, `presenters/`, `helpers/`, `mailers/`, `broadcasts/`, `jobs/`).
 
@@ -55,7 +56,7 @@ Everything beyond the core is opt-in (`require "monk"` alone loads none of it).
 
 | Feature | What it is | Opt-in | Guide |
 |---|---|---|---|
-| Routing, context, errors | `get`/`post`/…, path params, `halt`, `json`, `error`, experimental `resources` | — | [`routing.md`](docs/guides/routing.md) |
+| Routing, context, errors | `get`/`post`/…, path params, `halt`, `json`, `error` | — | [`routing.md`](docs/guides/routing.md) |
 | Forms | plain HTML forms: form bodies and nested `params`, `_method`, cross-site requests refused, `csrf_field` with auth, flash messages, redirects only to the app, security headers | — | [`forms.md`](docs/guides/forms.md) |
 | Boot and shared state | `Monk.boot`, Ractor-shareability checks, `Monk::StateRactor` | — | [`boot-and-shared-state.md`](docs/guides/boot-and-shared-state.md) |
 | Settings | `Monk::Settings`, `MONK_ENV`, env-var config validated at boot | — | [`settings.md`](docs/guides/settings.md) |

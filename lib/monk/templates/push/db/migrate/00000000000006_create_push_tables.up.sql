@@ -1,9 +1,9 @@
 -- Monk::Push: one row per browser that allowed notifications
--- (docs/history/plan-pwa-push.md, B3). Each belongs to the auth session it was
--- made in, so notifications go only to devices where the person is
--- signed in: a session swept by Monk::Auth.sweep! takes its rows with it
--- (ON DELETE CASCADE), and a revoked one stops counting at once and is
--- cleared by Monk::Push.sweep!.
+-- (docs/adr/0020-web-push-own-crypto-subscriptions-per-session-one-job-per-device.md).
+-- Each belongs to the auth session it was made in, so notifications go
+-- only to devices where the person is signed in: a session swept by
+-- Monk::Auth.sweep! takes its rows with it (ON DELETE CASCADE), and a
+-- revoked one stops counting at once and is cleared by Monk::Push.sweep!.
 CREATE TABLE push_subscriptions (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   session_id BIGINT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,

@@ -4,7 +4,7 @@ require "monk/storage"
 # Stores the files users send with Monk::Storage: put, get, head, delete
 # and copy by key, signed download links (url) and uploads that go from
 # the browser straight to the bucket (presigned_put). See
-# docs/guides/storage.md in the monk repo. Loaded by config/load.rb.
+# Monk's docs/guides/storage.md. Loaded by config/load.rb.
 Monk::Settings.configure do
   # Where files go. Unset in development and test means
   # file://storage/<env>, files under this app's storage/ directory, which

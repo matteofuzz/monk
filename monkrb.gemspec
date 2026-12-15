@@ -25,7 +25,10 @@ Gem::Specification.new do |spec|
     "rubygems_mfa_required" => "true",
   }
 
-  spec.files = Dir.chdir(__dir__) { `git ls-files -z lib exe LICENSE.txt README.md CHANGELOG.md`.split("\x0") }
+  # The guides, and the docs they link to, ship too: an app's AGENTS.md sends
+  # its agent to them (`bundle info monkrb --path`). Not docs/history.
+  shipped = "lib exe LICENSE.txt README.md CHANGELOG.md docs/guides docs/design docs/adr docs/mail-providers.md"
+  spec.files = Dir.chdir(__dir__) { `git ls-files -z #{shipped}`.split("\x0") }
   spec.require_paths = ["lib"]
   spec.bindir = "exe"
   spec.executables = ["monk"]

@@ -5,10 +5,19 @@ A Monk app (Ruby, Ractor-based). Read this before changing code.
 ## Commands
 
 - `bin/server`: the app on :9292.
-- `bundle exec rake test`: all tests. Run them after every change.
+- `bin/check`: the app boots, the test database is migrated, all tests
+  pass. Run it after every change: done means it exits 0.
+- `bundle exec rake test`: the tests alone.
 - `monk add --list --json`: the modules available, and which are installed.
 - `monk add <module> --json`: add a module. Never wire one by hand in
   `config/load.rb`: it loads every module's config already.
+
+## Monk's docs
+
+The guides of the Monk version this app uses, one per module, are in
+`$(bundle info monkrb --path)/docs/guides/`. Read a module's guide before
+using it; don't guess from Rails or Sinatra. When a file here names
+Monk's `docs/...`, it's in that folder.
 
 ## Where code goes
 
@@ -30,6 +39,10 @@ A Monk app (Ruby, Ractor-based). Read this before changing code.
   top level of a file (`self` there is the main object).
 - State shared across requests lives in a `Monk::StateRactor`, never in a
   constant or a class variable.
+- A constant a route or a job reads is built with
+  `Ractor.make_shareable(...)`: `.freeze` alone leaves the strings inside
+  it mutable, and the request that reads it fails.
+- A Ractor error ends with a `Fix:` line: do what it says.
 - Templates escape what they print. `raw(...)` is only for HTML the app
   built itself.
 - A browser request from another site to any route but a GET gets a 403.

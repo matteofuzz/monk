@@ -1,5 +1,6 @@
 require "socket"
 require_relative "../settings"
+require_relative "../shareability"
 
 module Monk
   module WebSocket
@@ -214,15 +215,7 @@ module Monk
       end
 
       def run(&block)
-        shareable_block =
-          begin
-            Ractor.make_shareable(block)
-          rescue ArgumentError, Ractor::IsolationError => e
-            raise Monk::UnshareableBlockError,
-              "Monk::WebSocket::Server#run block is not Ractor-shareable: #{e.message} " \
-              "(build it where self is shareable, e.g. at class-body scope, not inline in a script's " \
-              "top-level block)"
-          end
+        shareable_block = Monk::Shareability.shareable!(block, "Monk::WebSocket::Server#run block")
 
         # One slot a handshake in flight (max_handshakes:). Each connection
         # Ractor sends to handshake_done once its handshake is over, however
