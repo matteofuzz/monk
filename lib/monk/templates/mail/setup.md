@@ -10,7 +10,7 @@ Set `MAIL_URL` to your provider's SMTP relay, e.g.
 `smtp://user:password@smtp.provider.com:587`, and `MAIL_FROM` to a sender on
 a domain you've verified with that provider (SPF, DKIM). An unset `MAIL_URL`
 fails the boot outside development. Provider examples:
-`docs/guides/mail.md` in the monk repo.
+Monk's guide `docs/guides/mail.md`.
 
 Check the login, without sending anything:
 

@@ -10,6 +10,13 @@ A Monk app (Ruby, Ractor-based). Read this before changing code.
 - `monk add <module> --json`: add a module. Never wire one by hand in
   `config/load.rb`: it loads every module's config already.
 
+## Monk's docs
+
+The guides of the Monk version this app uses, one per module, are in
+`$(bundle info monkrb --path)/docs/guides/`. Read a module's guide before
+using it; don't guess from Rails or Sinatra. When a file here names
+Monk's `docs/...`, it's in that folder.
+
 ## Where code goes
 
 | Path | What |

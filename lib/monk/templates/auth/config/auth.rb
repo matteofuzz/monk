@@ -30,5 +30,5 @@ Monk::Auth.configure(
 # bin/websocket_server checks each socket's session through this pool, so
 # it holds 4 connections however many pages are open, instead of one per
 # open page. Declaring it opens nothing: only bin/websocket_server starts
-# it. See docs/guides/persistence.md, "Pools", in the monk repo.
+# it. See Monk's docs/guides/persistence.md, "Pools".
 Monk::Persistence::Pg.pool(:auth, size: 4)

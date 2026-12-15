@@ -13,8 +13,8 @@ R2, ...) and set `STORAGE_URL`, e.g.
 An unset `STORAGE_URL` fails the boot outside development and test. The
 bucket needs a CORS rule allowing `PUT` from `PUBLIC_URL`, so browsers can
 upload to it, and a lifecycle rule expiring `tmp/` after a day, so
-unconfirmed uploads don't pile up: both are in docs/guides/storage.md in
-the monk repo. A `file://` URL works only on one server with a persistent
+unconfirmed uploads don't pile up: both are in Monk's guide
+`docs/guides/storage.md`. A `file://` URL works only on one server with a persistent
 volume, and then needs `STORAGE_SECRET` set to a random value of its own.
 
 Check the bucket, its keys and both rules, without writing anything:

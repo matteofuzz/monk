@@ -2,8 +2,8 @@ require "monk"
 require "monk/llm"
 
 # Calls an LLM with this app's own key: Monk::Llm.chat(prompt:, system:)
-# returns a reply, its answer in .text. See docs/guides/llm.md in the
-# monk repo. Loaded by config/load.rb.
+# returns a reply, its answer in .text. See Monk's docs/guides/llm.md.
+# Loaded by config/load.rb.
 Monk::Settings.configure do
   # The provider account. Unset in development and test means fake://
   # (the answer is the prompt, nothing is sent); anywhere else an unset

@@ -5,7 +5,7 @@ this app's image as `web`, and as `ws` and `jobs` with those modules,
 beside Postgres and Redis with theirs, and Caddy in front for HTTPS.
 Every module added later adds its own services and settings. A tested
 deploy on Hetzner Cloud with Brevo for mail, step by step:
-`docs/guides/deploy-hetzner.md` in the monk repo.
+Monk's guide `docs/guides/deploy-hetzner.md`.
 
 ### Before the first deploy
 
