@@ -1,6 +1,7 @@
 # Plan: 0.35, working with an agent
 
-Status: planned (2026-12-15). Roadmap 1, from
+Status: built (2026-12-15), steps 0-6, one commit each. Left: "Done
+when", with an agent in a fresh app made from the local gem. Roadmap 1, from
 `plan-review-priorities.md`, "Fix now". Five small items, no new API for
 an app's own code. Kept stupid simple: each one is the smallest change
 that closes the gap.

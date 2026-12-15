@@ -14,6 +14,62 @@ timestamp of your own, so it runs after your existing migrations.
 
 An app made with the release named in a section needs none of its steps.
 
+## 0.35
+
+In the `Gemfile`, `gem "monkrb", "~> 0.35", require: "monk"`, then
+`bundle update monkrb`. Then:
+
+- **`bin/check` and the reloading `bin/server`**, from this Monk:
+
+  ```
+  bundle exec monk help base --file bin/check > bin/check
+  bundle exec monk help base --file bin/server > bin/server
+  chmod +x bin/check bin/server
+  ```
+
+- **`AGENTS.md`**, so the app's agent finds Monk's guides and runs
+  `bin/check`. After its first paragraph:
+
+  ```
+  ## Monk's docs
+
+  The guides of the Monk version this app uses, one per module, are in
+  `$(bundle info monkrb --path)/docs/guides/`. Read a module's guide before
+  using it; don't guess from Rails or Sinatra. When a file here names
+  Monk's `docs/...`, it's in that folder.
+  ```
+
+  In "Commands", in place of the `bundle exec rake test` line:
+
+  ```
+  - `bin/check`: the app boots, the test database is migrated, all tests
+    pass. Run it after every change: done means it exits 0.
+  - `bundle exec rake test`: the tests alone.
+  ```
+
+  And in "Rules that break the app if ignored", after the `StateRactor`
+  rule:
+
+  ```
+  - A constant a route or a job reads is built with
+    `Ractor.make_shareable(...)`: `.freeze` alone leaves the strings inside
+    it mutable, and the request that reads it fails.
+  - A Ractor error ends with a `Fix:` line: do what it says.
+  ```
+
+- **`resources`** is gone. Each call becomes the routes it registered,
+  only for the actions it had:
+
+  ```ruby
+  # resources("/orders", OrdersController, :index, :show, :update)
+  get("/orders") { OrdersController.new(self).index }
+  get("/orders/:id") { OrdersController.new(self).show }
+  patch("/orders/:id") { OrdersController.new(self).update }
+  put("/orders/:id") { OrdersController.new(self).update }
+  ```
+
+- `.ruby-version`: 4.0.10, if you follow Monk's.
+
 ## 0.34
 
 In the `Gemfile`, `gem "monkrb", "~> 0.34", require: "monk"`, then

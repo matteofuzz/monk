@@ -13,7 +13,8 @@ for their agent.
 ## Releases
 
 1. **0.35: Working with an agent, the cheap fixes.** No new API.
-   Planned (2026-12-15, `docs/plan-0-35.md`).
+   Built (2026-12-15, `docs/plan-0-35.md`). Left: the plan's "Done
+   when", with an agent in a fresh app.
    - **The guides in the gem.** The gem ships `lib`, `exe`, README and
      CHANGELOG, not `docs/`, so an agent inside an app can't read the
      guides, and the scaffolded `AGENTS.md` files point to

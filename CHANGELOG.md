@@ -4,6 +4,46 @@ All notable changes to this project are documented here. Format is loosely
 [Keep a Changelog](https://keepachangelog.com/); versions are as released
 in `lib/monk/version.rb`.
 
+## 0.35.0 - 2026-12-15
+
+Working with an agent: the guides ship in the gem, errors say the fix,
+one command says the app is done, and the server reloads in development.
+`resources` is gone. Existing apps: change the `Gemfile`, copy two
+`bin/` scripts, add a section to `AGENTS.md`
+([`upgrading.md`](docs/guides/upgrading.md#035)).
+
+### Added
+
+- **Monk's docs in the gem.** It ships `docs/guides`, `docs/design`,
+  `docs/adr` and `docs/mail-providers.md`, and a new app's `AGENTS.md`
+  says where: `$(bundle info monkrb --path)/docs/guides/`. The
+  templates name Monk's docs that way instead of "in the monk repo", and
+  a test checks each one ships.
+- **`bin/check`** in every new app, around `Monk::Bin.check`: the app
+  boots, the test database is migrated and the development one's
+  pending migrations are listed (with postgres), the tests pass. Each
+  step in its own process, a service that's down explained as the `bin/`
+  scripts do; exit 0 only if every step passed.
+- **Reload in development.** `bin/server` runs kino under
+  `Monk::Bin.reload`, which polls `app/`, `config/` and `.env` and
+  restarts it on a change, and after a boot error at the next change.
+  `--no-reload` turns it off; staging and production run kino as before.
+- **A `Fix:` line on Ractor errors** (`Monk::Shareability`): a block
+  whose `self` isn't shareable, one that captures a mutable or reassigned
+  local, one that changes a local outside it, and, in the 500's log
+  line, a constant that isn't shareable. Settings errors say what to do
+  too.
+
+### Removed
+
+- **`resources`**, experimental since it came: the one route shape that
+  wasn't `verb(path) { block }`. Write its routes with `get`, `post`,
+  `patch` and `delete`.
+
+### Changed
+
+- `.ruby-version` is 4.0.10, in Monk's repo and in a new app.
+
 ## 0.34.0 - 2026-12-07
 
 A person's agent can call the app's tools: `Monk::Mcp`. And a `Time`
