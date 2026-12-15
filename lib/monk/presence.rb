@@ -1,4 +1,5 @@
 require_relative "errors"
+require_relative "shareability"
 require_relative "log"
 require_relative "presence/store"
 require_relative "presence/counts"
@@ -110,11 +111,7 @@ module Monk
       end
 
       def shareable(block)
-        Ractor.make_shareable(block)
-      rescue ArgumentError, Ractor::IsolationError => e
-        raise Monk::UnshareableBlockError,
-          "Monk::Presence.on_change block is not Ractor-shareable: #{e.message} " \
-          "(build it where self is shareable, e.g. in a module body)"
+        Monk::Shareability.shareable!(block, "Monk::Presence.on_change block")
       end
       private :shareable
 

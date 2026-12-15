@@ -48,7 +48,10 @@ reports at boot, worded with the code to write:
 - it captures a local variable holding something mutable: make the
   value a frozen constant, or build it inside the block;
 - it captures a local variable assigned again later: don't reassign it,
-  or use a constant.
+  or use a constant;
+- it changes a local variable outside it (`count += 1`): keep state that
+  changes in a `Monk::StateRactor` or the database (found while building
+  step 2).
 
 A cause it doesn't recognize keeps today's message.
 
@@ -59,7 +62,8 @@ it. That error gets its Fix line where it's logged with the 500:
 alone leaves the strings inside mutable). No new boot check (decided
 2026-12-15).
 
-The `AGENTS.md` rules section points to the same four fixes.
+The `AGENTS.md` rules section says a constant needs
+`Ractor.make_shareable`, and to do what a `Fix:` line says.
 
 **Step 0, done (2026-12-15)**: the messages, from a script, identical on
 Ruby 4.0.10 and 4.1.0-preview2:
@@ -69,6 +73,7 @@ Ruby 4.0.10 and 4.1.0-preview2:
 | `self` | boot | `Proc's self is not shareable: #<Proc...>` |
 | mutable local | boot | `cannot make a shareable Proc because it can refer unshareable object [] from variable 'list'` |
 | reassigned local | boot | `cannot make a shareable Proc because the outer variable 'x' may be reassigned.` |
+| changes an outer local | boot | `can not make a Proc shareable because it accesses outer variables (count).` |
 | constant | request | `can not access non-shareable objects in constant C::LIST by non-main ractor.` (4.1: `... of a class/module created by another Ractor.`) |
 
 Then a pass over the other errors raised at boot (settings, templates,

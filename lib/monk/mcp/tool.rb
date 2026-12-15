@@ -1,3 +1,5 @@
+require_relative "../shareability"
+
 module Monk
   module Mcp
     TYPES = Ractor.make_shareable({ "string" => [String], "integer" => [Integer], "number" => [Numeric],
@@ -80,8 +82,8 @@ module Monk
       def shareable(name, block)
         Ractor.shareable_proc(&block)
       rescue Ractor::IsolationError, ArgumentError => e
-        raise ArgumentError, "tool #{name}: its block can't be shared with worker Ractors (#{e.message}); " \
-                             "read what it needs from a constant or the database instead"
+        raise ArgumentError, Monk::Shareability.explain("tool #{name}: its block can't be shared with worker " \
+                                                        "Ractors: #{e.message}")
       end
     end
   end

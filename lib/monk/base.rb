@@ -132,15 +132,11 @@ module Monk
 
       def freeze!
         routes.each do |route|
-          Ractor.make_shareable(route[:block])
-        rescue ArgumentError, Ractor::IsolationError => e
-          raise UnshareableRouteError, "#{route[:verb]} #{route[:path]} is not Ractor-shareable: #{e.message}"
+          Monk::Shareability.shareable!(route[:block], "#{route[:verb]} #{route[:path]}", error: UnshareableRouteError)
         end
 
         error_handlers.each do |matcher, block|
-          Ractor.make_shareable(block)
-        rescue ArgumentError, Ractor::IsolationError => e
-          raise UnshareableRouteError, "error handler for #{matcher.inspect} is not Ractor-shareable: #{e.message}"
+          Monk::Shareability.shareable!(block, "error handler for #{matcher.inspect}", error: UnshareableRouteError)
         end
 
         define_block_methods!
@@ -297,7 +293,10 @@ module Monk
       # `error` block: the app chose the response, so one info line --
       # an error(NotFound) { halt 404 } shouldn't fill the log with ERRORs.
       def log_exception(env, error, handled:)
-        line = "#{env["REQUEST_METHOD"]} #{env["PATH_INFO"]} raised #{error.class}: #{error.message}"
+        # A constant that isn't shareable fails only here, in the worker
+        # that reads it: its Fix line goes in the log too.
+        message = error.is_a?(Ractor::IsolationError) ? Monk::Shareability.explain(error.message) : error.message
+        line = "#{env["REQUEST_METHOD"]} #{env["PATH_INFO"]} raised #{error.class}: #{message}"
         if handled
           Monk::Log.info("#{line} (handled)")
         else

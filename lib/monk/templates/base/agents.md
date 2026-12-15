@@ -37,6 +37,10 @@ Monk's `docs/...`, it's in that folder.
   top level of a file (`self` there is the main object).
 - State shared across requests lives in a `Monk::StateRactor`, never in a
   constant or a class variable.
+- A constant a route or a job reads is built with
+  `Ractor.make_shareable(...)`: `.freeze` alone leaves the strings inside
+  it mutable, and the request that reads it fails.
+- A Ractor error ends with a `Fix:` line: do what it says.
 - Templates escape what they print. `raw(...)` is only for HTML the app
   built itself.
 - A browser request from another site to any route but a GET gets a 403.

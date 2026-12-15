@@ -60,7 +60,9 @@ module Monk
 
       def declare(key, required:, default:)
         key = key.to_sym
-        raise DuplicateSettingError, "#{key.inspect} is already declared" if @declarations.key?(key)
+        if @declarations.key?(key)
+          raise DuplicateSettingError, "#{key.inspect} is already declared: keep one of the two declarations"
+        end
 
         @declarations[key] = { required: required, default: default }
       end
@@ -68,7 +70,10 @@ module Monk
 
     class << self
       def configure(&)
-        raise SettingsFrozenError, "Settings can't be configured after Boot" if booted?
+        if booted?
+          raise SettingsFrozenError, "Settings can't be configured after Boot: call Monk::Settings.configure " \
+                                     "in a file loaded before Monk.boot (config/settings.rb)"
+        end
 
         DSL.new(declarations).instance_eval(&)
       end
@@ -84,18 +89,24 @@ module Monk
         key = key.to_sym
 
         if booted?
-          raise UnknownSettingError, "no setting #{key.inspect} was declared" unless frozen_values.key?(key)
+          undeclared!(key) unless frozen_values.key?(key)
 
           return frozen_values.fetch(key)
         end
 
-        declaration = declarations.fetch(key) { raise UnknownSettingError, "no setting #{key.inspect} was declared" }
+        declaration = declarations.fetch(key) { undeclared!(key) }
         ENV.fetch(env_var_name(key)) { declaration[:default] }
       end
 
       def booted?
         !!@booted
       end
+
+      def undeclared!(key)
+        raise UnknownSettingError,
+          "no setting #{key.inspect} was declared: declare it in Monk::Settings.configure (config/settings.rb)"
+      end
+      private :undeclared!
 
       # Called from Base#freeze! (Seam B), via Monk.freeze_hooks. Every
       # required key must be present in ENV or this raises naming it;
@@ -105,7 +116,8 @@ module Monk
       def freeze_registry!
         values = declarations.each_with_object({}) do |(key, declaration), result|
           if declaration[:required] && !ENV.key?(env_var_name(key))
-            raise MissingSettingError, "required setting #{key.inspect} (ENV[#{env_var_name(key).inspect}]) is not set"
+            raise MissingSettingError, "required setting #{key.inspect} (ENV[#{env_var_name(key).inspect}]) " \
+                                       "is not set: set it in .env in development, or where the app runs"
           end
 
           result[key] = ENV.fetch(env_var_name(key)) { declaration[:default] }

@@ -1,3 +1,5 @@
+require_relative "../shareability"
+
 module Monk
   module Live
     # Who may subscribe to which topic (ADR 0009): deny by default. Rules
@@ -147,14 +149,8 @@ module Monk
       end
       private_class_method :valid_wildcard?
 
-      # Same constraint, same message shape, as Server#run's block.
       def self.shareable(block)
-        Ractor.make_shareable(block)
-      rescue ArgumentError, Ractor::IsolationError => e
-        raise Monk::UnshareableBlockError,
-          "Monk::Live.authorize block is not Ractor-shareable: #{e.message} " \
-          "(build it where self is shareable, e.g. at class-body scope, not inline in a script's " \
-          "top-level block)"
+        Monk::Shareability.shareable!(block, "Monk::Live.authorize block")
       end
       private_class_method :shareable
     end

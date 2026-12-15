@@ -1,3 +1,5 @@
+require_relative "shareability"
+
 module Monk
   class StateRactor
     def initialize(initial_value)
@@ -21,13 +23,7 @@ module Monk
     end
 
     def update(&block)
-      begin
-        shareable_block = Ractor.make_shareable(block)
-      rescue ArgumentError, Ractor::IsolationError => e
-        raise UnshareableBlockError,
-          "StateRactor#update block is not Ractor-shareable: #{e.message} " \
-          "(build it where self is shareable, e.g. at app-definition time, not inline in a route handler)"
-      end
+      shareable_block = Shareability.shareable!(block, "StateRactor#update block")
 
       ask(:update, shareable_block)
     end
