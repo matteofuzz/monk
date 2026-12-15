@@ -107,6 +107,44 @@ module Monk
         0
       end
 
+      # bin/server in development: runs `command` (kino) and starts it
+      # again whenever a file under the watched directories, or one of the
+      # watched files, changes, is added or removed. Polled, no gem: an
+      # app's files are few. A command that ends on its own (a boot error)
+      # is started again at the next change. INT or TERM stop it and
+      # return 0.
+      def reload(root, command, watch: %w[app config .env], interval: 0.5, out: $stdout)
+        stopping = false
+        pid = nil
+        %w[INT TERM].each do |name|
+          trap(name) do
+            stopping = true
+            terminate(pid) if pid
+          end
+        end
+
+        until stopping
+          seen = watched(root, watch)
+          pid = Process.spawn(*command, chdir: root, pgroup: true)
+          changed = false
+          until stopping || changed
+            sleep interval
+            if pid && Process.wait(pid, Process::WNOHANG)
+              pid = nil
+              say(out, "bin/server: stopped; waiting for a change to start it again") unless stopping
+            end
+            changed = watched(root, watch) != seen
+          end
+          next unless pid
+
+          stop(pid)
+          pid = nil
+          say(out, "bin/server: a file changed, restarting") unless stopping
+        end
+        stop(pid) if pid
+        0
+      end
+
       def run(script)
         yield
       rescue StandardError => e
@@ -177,6 +215,34 @@ module Monk
           stop.call
         end
         status
+      end
+
+      # A line now, not when the buffer fills: stdout may be a pipe.
+      def say(out, line)
+        out.puts line
+        out.flush
+      end
+
+      # Every watched file's modification time: a change, an added file or
+      # a removed one changes the Hash.
+      def watched(root, watch)
+        watch.flat_map { |entry| [entry, *Dir.glob("#{entry}/**/*", base: root)] }
+             .filter_map { |path| [path, File.mtime(File.join(root, path))] if File.file?(File.join(root, path)) }
+             .to_h
+      rescue Errno::ENOENT # removed while listing it: list again
+        retry
+      end
+
+      # TERM, and KILL if it hasn't ended within `grace` seconds.
+      def stop(pid, grace: 5)
+        terminate(pid)
+        (grace * 10).times do
+          return if Process.wait(pid, Process::WNOHANG)
+
+          sleep 0.1
+        end
+        Process.kill("KILL", pid)
+        Process.wait(pid)
       end
 
       def terminate(pid)

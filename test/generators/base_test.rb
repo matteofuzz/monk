@@ -1,4 +1,6 @@
 require_relative "../test_helper"
+require "net/http"
+require "socket"
 
 # `monk new shop`: the bare app every module is added on top of
 # (docs/history/plan-scaffold.md, "base").
@@ -163,11 +165,54 @@ class GeneratorsBaseTest < Minitest::Test
     end
   end
 
+  # In development, bin/server serves an edited route on the next request,
+  # with no restart by hand: the real kino, under Monk::Bin.reload.
+  def test_bin_server_reloads_an_edited_route_in_development
+    with_new_app do |dest|
+      port = TCPServer.open("127.0.0.1", 0) { |server| server.addr[1] }
+      env = { "BUNDLE_GEMFILE" => File.expand_path("../../Gemfile", __dir__), "MONK_ENV" => nil,
+              "PORT" => port.to_s, }
+      pid = Process.spawn(env, File.join(dest, "bin/server"), chdir: dest, out: File::NULL, err: File::NULL,
+        pgroup: true,)
+      assert_equal "hello from monk", wait_for_body(port, "/hello") { |body| body == "hello from monk" }
+
+      app = generated(dest, "app/app.rb").sub(%("hello from monk" }), %("hello again" }))
+      File.write(File.join(dest, "app/app.rb"), app)
+      File.utime(Time.now + 2, Time.now + 2, File.join(dest, "app/app.rb"))
+
+      assert_equal "hello again", wait_for_body(port, "/hello") { |body| body == "hello again" }
+    ensure
+      if pid
+        Process.kill("TERM", -pid)
+        Process.wait(pid)
+      end
+    end
+  end
+
   def test_the_dockerfile_runs_in_production
     assert_includes template("base/Dockerfile"), "ENV MONK_ENV=production\n"
   end
 
   private
+
+  # The body of GET path once the block accepts it, retrying while the
+  # server starts or restarts.
+  def wait_for_body(port, path, timeout: 30)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+    loop do
+      body = begin
+        Net::HTTP.get(URI("http://127.0.0.1:#{port}#{path}"))
+      rescue SystemCallError, EOFError, Net::ReadTimeout
+        nil
+      end
+      return body if body && yield(body)
+
+      flunk "GET #{path} never answered as expected (last: #{body.inspect})" if
+        Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+      sleep 0.2
+    end
+  end
 
   # bin/server's stderr, with a stand-in `bundle` that records it was
   # called instead of starting kino.
